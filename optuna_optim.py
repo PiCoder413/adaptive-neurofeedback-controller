@@ -35,16 +35,18 @@ ARCHITECTURE OVERVIEW:
 """
 
 import numpy as np
-import joblib
-import os
-from collections import deque
-import optuna
+
+from rff_bandit import RFFThompsonBandit
+from simulation_core import (
+    compute_downward_volatility,
+    compute_laterality_slope,
+    load_simulators,
+    run_episode,
+)
 import warnings
-from scipy.stats import trim_mean
 
 # Suppress warnings for cleaner output during optimization
 warnings.filterwarnings('ignore')
-optuna.logging.set_verbosity(optuna.logging.WARNING)
 
 # ═══════════════════════════ CONFIGURATION SECTION ═══════════════════════════
 # These parameters control the simulation environment and optimization process
@@ -81,576 +83,20 @@ EVAL_SEEDS    = [42, 0, 1]  # Random seeds for evaluation (prevents seed exploit
 N_JOBS        = 1         # Parallel jobs (1 for Windows compatibility)
 
 
-def load_seed_windows(subj):
-    seed_path = os.path.join(TRAINING_VECTOR_DIR, f"{subj}_rest_seed_windows.npy")
-    if os.path.exists(seed_path):
-        return np.load(seed_path).astype(np.float32)
-
-    x_path = os.path.join(TRAINING_VECTOR_DIR, f"{subj}_X_vectors.npy")
-    if os.path.exists(x_path):
-        return np.load(x_path)[::BLOCK_STEPS, :LAG_DEPTH].astype(np.float32)
-    return None
-
-# ═══════════════════════════ RFF THOMPSON SAMPLING BANDIT CLASS ══════════════
-
-class RFFThompsonBandit:
-    """
-    Random Fourier Features Thompson Sampling Bandit for Contextual Bandits.
-    
-    PURPOSE:
-    --------
-    Implements an efficient approximation to Gaussian Process Thompson Sampling
-    using Random Fourier Features (RFF). This allows scalable online learning
-    for selecting optimal neurofeedback actions based on patient state.
-    
-    HOW IT WORKS:
-    -------------
-    1. RFF Mapping: Transforms input features into a higher-dimensional space
-       using random cosine features that approximate the RQ kernel
-    2. Bayesian Linear Regression: Maintains a posterior distribution over weights
-       in the RFF space (mu = mean, Sigma = covariance)
-    3. Thompson Sampling: Samples weights from posterior, selects action that
-       maximizes predicted reward under sampled weights
-    
-    KEY PARAMETERS:
-    ---------------
-    - n_features: Number of RFF dimensions (higher = more expressive, slower)
-    - lengthscale: Controls smoothness of the kernel (smaller = more wiggly)
-    - alpha_rq: Rational Quadratic kernel parameter (controls tail behavior)
-    - prior_var: Prior variance over weights (initial uncertainty)
-    - noise_var: Observation noise variance (measurement uncertainty)
-    - exploration_scale: Multiplier on covariance for exploration control
-    
-    ATTRIBUTES:
-    -----------
-    - W, b: Random Fourier Feature weights and biases (fixed after initialization)
-    - mu: Posterior mean over RFF weights (updated after each observation)
-    - Sigma: Posterior covariance over RFF weights (shrinks with more data)
-    - actions: Discrete set of NF action values to choose from
-    """
-    
-    def __init__(self, n_features=100, lengthscale=1.0, alpha_rq=1.0,
-                 prior_var=1.0, noise_var=0.1, exploration_scale=1.0):
-        """
-        Initialize the RFF-TS Bandit.
-        
-        PARAMETERS:
-        -----------
-        n_features : int
-            Number of Random Fourier Features (dimensionality of feature mapping)
-        lengthscale : float
-            Kernel lengthscale parameter (controls function smoothness)
-        alpha_rq : float
-            Rational Quadratic kernel alpha parameter (mixes different lengthscales)
-        prior_var : float
-            Prior variance for weight distribution (initial uncertainty)
-        noise_var : float
-            Observation noise variance (expected measurement noise)
-        exploration_scale : float
-            Scaling factor for posterior covariance (controls exploration)
-            Higher values → more exploration, Lower values → more exploitation
-        """
-        self.n_features        = n_features
-        self.lengthscale       = lengthscale
-        self.alpha_rq          = alpha_rq
-        self.prior_var         = prior_var
-        self.noise_var         = noise_var
-        self.exploration_scale = exploration_scale
-        
-        # Create discrete action space: evenly spaced values from ACTION_LOW to ACTION_HIGH
-        self.actions = np.linspace(ACTION_LOW, ACTION_HIGH, ACTION_BINS)
-        
-        # RFF parameters (initialized later when we know input dimensionality)
-        # W: Weight matrix for random features (n_features × input_dim)
-        # b: Bias terms for random features (n_features,)
-        # mu: Posterior mean over weights (n_features,)
-        # Sigma: Posterior covariance over weights (n_features × n_features)
-        # dim_x: Dimensionality of input context vector
-        self.W = self.b = self.mu = self.Sigma = self.dim_x = None
-
-    def _sample_weights(self, d):
-        """
-        Sample Random Fourier Feature weights to approximate the RQ kernel.
-        
-        PURPOSE:
-        --------
-        Generates fixed random features that map inputs to a finite-dimensional
-        space where the dot product approximates the Rational Quadratic kernel.
-        
-        MATHEMATICAL BACKGROUND:
-        ------------------------
-        For RQ kernel: k(x,y) = (1 + ||x-y||²/(2αℓ²))^(-α)
-        The spectral density is a scale mixture of Gaussians.
-        We sample τ ~ Gamma(α, 1/(αℓ²)) then w ~ N(0, τ·I)
-        
-        PARAMETERS:
-        -----------
-        d : int
-            Input dimensionality (context features + 1 for action)
-        
-        NOTES:
-        ------
-        - Called once during initialization
-        - W and b remain fixed throughout the bandit's lifetime
-        - Different from mu/Sigma which are updated with observations
-        """
-        # Sample inverse squared lengthscales from Gamma distribution
-        # This creates a mixture of different frequency components
-        tau = np.random.gamma(
-            shape=self.alpha_rq,
-            scale=1 / (self.alpha_rq * self.lengthscale ** 2),
-            size=self.n_features
-        )
-        # Sample weight matrix: each row is a random feature direction
-        # Scale by sqrt(tau) to get the correct frequency distribution
-        self.W = np.random.normal(0, np.sqrt(tau[:, None]), size=(self.n_features, d))
-        # Sample uniform phase shifts for cosine features
-        self.b = np.random.uniform(0, 2 * np.pi, size=self.n_features)
-
-    def _initialize(self, dim_x):
-        """
-        Initialize the bandit's internal state when first given input dimensionality.
-        
-        PURPOSE:
-        --------
-        Sets up the RFF mapping and initializes the Bayesian linear regression
-        posterior with uninformative priors.
-        
-        PARAMETERS:
-        -----------
-        dim_x : int
-            Dimensionality of context vector (without action)
-            Total input to RFF will be dim_x + 1 (context + action)
-        
-        INITIALIZATION:
-        ---------------
-        - Samples RFF weights W and biases b (fixed thereafter)
-        - Initializes posterior mean mu = 0 (no preference initially)
-        - Initializes posterior covariance Sigma = prior_var · I (uncorrelated uncertainty)
-        """
-        self.dim_x = dim_x
-        # Sample RFF weights for dimension (context + action)
-        self._sample_weights(dim_x + 1)
-        # Initialize posterior mean to zero (uninformative)
-        self.mu = np.zeros(self.n_features)
-        # Initialize posterior covariance as diagonal (independent uncertainties)
-        self.Sigma = self.prior_var * np.eye(self.n_features)
-
-    def _phi(self, z):
-        """
-        Compute Random Fourier Feature mapping for a single input vector.
-        
-        PURPOSE:
-        --------
-        Maps input z to RFF space using cosine features:
-        φ(z) = √(2/n_features) · cos(W @ z + b)
-        
-        PARAMETERS:
-        -----------
-        z : ndarray of shape (d,)
-            Input feature vector (context + action concatenated)
-        
-        RETURNS:
-        --------
-        phi : ndarray of shape (n_features,)
-            RFF feature vector
-        
-        MATHEMATICAL NOTE:
-        ------------------
-        The scaling factor √(2/n_features) ensures that E[φ(x)ᵀφ(y)] ≈ k(x,y)
-        as n_features → ∞ (Bochner's theorem application)
-        """
-        return np.sqrt(2 / self.n_features) * np.cos(self.W @ z + self.b)
-
-    def _phi_batch(self, Z):
-        """
-        Compute RFF mapping for a batch of input vectors efficiently.
-        
-        PURPOSE:
-        --------
-        Vectorized version of _phi() for computing features for multiple inputs
-        simultaneously (used when evaluating all possible actions).
-        
-        PARAMETERS:
-        -----------
-        Z : ndarray of shape (batch_size, d)
-            Matrix of input feature vectors
-        
-        RETURNS:
-        --------
-        Phi : ndarray of shape (batch_size, n_features)
-            Matrix of RFF feature vectors (one per row)
-        
-        EFFICIENCY NOTE:
-        ----------------
-        Uses matrix multiplication Z @ W.T instead of looping, which is much
-        faster for large batches (e.g., 50 actions to evaluate)
-        """
-        return np.sqrt(2 / self.n_features) * np.cos(Z @ self.W.T + self.b)
-
-    def select_action(self, context):
-        """
-        Select an action using Thompson Sampling.
-        
-        PURPOSE:
-        --------
-        Implements Thompson Sampling for contextual bandits:
-        1. Sample weights from current posterior distribution
-        2. Evaluate expected reward for each possible action
-        3. Select action with highest sampled expected reward
-        
-        THIS BALANCES EXPLORATION VS EXPLOITATION:
-        ------------------------------------------
-        - Early: High uncertainty → diverse exploration
-        - Late: Low uncertainty → focused exploitation
-        
-        PARAMETERS:
-        -----------
-        context : ndarray of shape (dim_x,)
-            Current context features (past laterality values from lag_window)
-        
-        RETURNS:
-        --------
-        action : float
-            Selected NF action value from the discrete action space
-        
-        ALGORITHM:
-        ----------
-        1. Construct Z matrix: [context, action] for each possible action
-        2. Compute Φ = RFF features for all Z
-        3. Sample w̃ ~ N(mu, exploration_scale · Sigma)
-        4. Compute expected rewards: Φ @ w̃
-        5. Return action with maximum expected reward
-        
-        EXPLORATION CONTROL:
-        --------------------
-        The exploration_scale parameter inflates the covariance during sampling,
-        encouraging more exploration. Typical values:
-        - Training: 1.0-3.0 (more exploration to learn)
-        - Evaluation: 0.01-0.3 (less exploration to exploit learned policy)
-        """
-        # Lazy initialization: set up RFF when we first see the input dimension
-        if self.W is None:
-            self._initialize(len(context))
-        
-        # Build input matrix: stack context with each possible action
-        # Shape: (ACTION_BINS, dim_x + 1)
-        Z = np.column_stack([np.tile(context, (len(self.actions), 1)), self.actions])
-        
-        # Compute RFF features for all action candidates at once
-        # Shape: (ACTION_BINS, n_features)
-        Phi = self._phi_batch(Z)
-        
-        # Sample weights from posterior: w̃ ~ N(mu, Σ_scaled)
-        # Use Cholesky decomposition for numerical stability and efficiency
-        L = np.linalg.cholesky(self.exploration_scale * self.Sigma + 1e-9 * np.eye(self.n_features))
-        w_tilde = self.mu + L @ np.random.randn(self.n_features)
-        
-        # Select action with highest sampled expected reward
-        # Expected reward for action a: φ(context, a)ᵀ · w̃
-        return self.actions[np.argmax(Phi @ w_tilde)]
-
-    def update(self, context, action, reward):
-        """
-        Update the bandit's posterior distribution after observing a reward.
-        
-        PURPOSE:
-        --------
-        Performs Bayesian update for linear regression in RFF space:
-        - Updates posterior mean (mu) towards observed reward
-        - Reduces posterior uncertainty (Sigma) in directions we've observed
-        
-        THIS IS A CONJUGATE BAYESIAN UPDATE:
-        ------------------------------------
-        Prior: w ~ N(mu, Sigma)
-        Likelihood: r | w ~ N(φ(z)ᵀw, noise_var)
-        Posterior: w | r ~ N(mu_new, Sigma_new)
-        
-        PARAMETERS:
-        -----------
-        context : ndarray of shape (dim_x,)
-            Context features when action was taken
-        action : float
-            The action that was selected
-        reward : float
-            Observed reward (based on laterality change)
-        
-        UPDATE EQUATIONS:
-        -----------------
-        v = Sigma · φ(z)
-        q = φ(z)ᵀ · v + noise_var
-        Sigma_new = Sigma - (v · vᵀ) / q
-        mu_new = mu + v · (r - φ(z)ᵀ · mu) / q
-        
-        INTUITION:
-        ----------
-        - If prediction was accurate (φ(z)ᵀ · mu ≈ r): small update to mu
-        - If prediction was wrong: larger update to mu
-        - Uncertainty decreases more in directions we've observed frequently
-        """
-        # Lazy initialization if needed
-        if self.W is None:
-            self._initialize(len(context))
-        
-        # Concatenate context and action into full feature vector
-        z = np.concatenate([context, [action]])
-        
-        # Compute RFF features for this input
-        phi = self._phi(z)
-        
-        # Compute the Kalman gain-like term
-        # v points in the direction of greatest uncertainty reduction
-        v = self.Sigma @ phi
-        
-        # Denominator: predictive variance (uncertainty + noise)
-        denom = self.noise_var + phi @ v
-        
-        # Update covariance: reduce uncertainty in observed direction
-        # This is the key Bayesian update equation
-        self.Sigma -= np.outer(v, v) / denom
-        
-        # Ensure symmetry (numerical precision can break it)
-        self.Sigma = (self.Sigma + self.Sigma.T) / 2
-        
-        # Update mean: move towards observed reward, scaled by prediction error
-        # (reward - phi @ mu) is the prediction error
-        self.mu += v * (reward - phi @ self.mu) / denom
-
-# ═══════════════════════════ HELPER FUNCTIONS ═══════════════════════════
-
 def load_all_simulators():
-    """
-    Load all pre-trained GP patient simulators from disk.
-    
-    PURPOSE:
-    --------
-    Loads serialized GP models that were trained on patient data.
-    Each simulator can predict how a patient's laterality will change
-    in response to different neurofeedback actions.
-    
-    RETURNS:
-    --------
-    simulators : dict
-        Dictionary mapping subject IDs to simulator data dictionaries
-        Each simulator contains:
-        - 'gp': Trained Gaussian Process regressor
-        - 'X_scaler': Feature scaler (StandardScaler or None)
-        - 'y_scaler': Target scaler (StandardScaler or None)
-    
-    NOTE:
-    -----
-    Simulators are loaded from SIMULATOR_DIR with naming convention:
-    gp_simulator_{subject}_{kernel_type}.joblib
-    """
-    simulators = {}
-    for subj in SUBJECTS:
-        path = os.path.join(SIMULATOR_DIR, f"gp_simulator_{subj}_{SIM_KERNEL}.joblib")
-        if os.path.exists(path):
-            sim_data = joblib.load(path)
-            if sim_data.get('rest_seed_windows') is None:
-                sim_data['rest_seed_windows'] = load_seed_windows(subj)
-            simulators[subj] = sim_data
-    return simulators
+    return load_simulators(
+        SUBJECTS, SIMULATOR_DIR, SIM_KERNEL, TRAINING_VECTOR_DIR,
+        BLOCK_STEPS, LAG_DEPTH
+    )
 
 
-def initial_lag_window(sim_data):
-    """Return one cached block-start lag window, falling back only for legacy data."""
-    seed_windows = sim_data.get('rest_seed_windows')
-    if seed_windows is not None:
-        seed_windows = np.asarray(seed_windows, dtype=np.float32)
-        if seed_windows.ndim == 2:
-            seed_windows = seed_windows[np.isfinite(seed_windows).all(axis=1)]
-        if seed_windows.ndim == 2 and seed_windows.shape[1] == LAG_DEPTH and len(seed_windows):
-            return seed_windows[np.random.randint(len(seed_windows))].tolist()
-    return [0.0] * LAG_DEPTH
+def trimmed_mean(values, proportion_to_cut=0.1):
+    values = np.sort(np.asarray(values, dtype=float))
+    cut = int(len(values) * proportion_to_cut)
+    if cut == 0 or cut * 2 >= len(values):
+        return float(np.mean(values))
+    return float(np.mean(values[cut:-cut]))
 
-
-def simulator_step(sim_data, lag_window, nf_action):
-    """
-    Execute one step of the GP simulator: predict next laterality given current state and action.
-    PROCESS:
-    --------
-    1. Construct feature vector: [lag_1, lag_2, ..., lag_N, nf_action]
-    2. Apply feature scaling if available
-    3. Query GP for prediction and uncertainty
-    4. Inverse transform prediction to original scale
-    5. Clip to valid range and add small observation noise
-    """
-    gp = sim_data['gp']
-    X_scaler = sim_data['X_scaler']
-    y_scaler = sim_data['y_scaler']
-
-    # Build feature vector: concatenate lag window with current action
-    # Shape: (1, LAG_DEPTH + 1)
-    features = np.array(list(lag_window) + [nf_action], dtype=np.float32).reshape(1, -1)
-    
-    # Apply feature scaling if the GP was trained with scaled features
-    if X_scaler is not None:
-        features = X_scaler.transform(features)
-
-    # Get GP prediction and uncertainty
-    pred, std = gp.predict(features, return_std=True)
-
-    # Inverse transform prediction to original scale if needed
-    if y_scaler is not None:
-        pred = y_scaler.inverse_transform(pred.reshape(-1, 1)).ravel()[0]
-    else:
-        pred = float(pred[0])
-
-    # Clip prediction to valid laterality range [-1, 1]
-    pred = float(np.clip(pred, -1.0, 1.0))
-    
-    # Add small observation noise to simulate measurement uncertainty
-    # This makes the simulation more realistic
-    noise = np.random.normal(0, 0.02)
-    pred = float(np.clip(pred + noise, -1.0, 1.0))
-
-    return pred, float(std[0])
-
-
-def compute_reward(lat_prev, lat_next, volatility_weight=2.0):
-    """
-    Compute reward based on laterality change with asymmetric penalty for decreases.
-    
-    PURPOSE:
-    --------
-    Designs a reward function that encourages increasing laterality while
-    penalizing downward volatility more heavily than upward gains.
-    
-    RATIONALE:
-    ----------
-    In neurofeedback training, we want to:
-    1. Reward increases in laterality (positive change)
-    2. Strongly discourage large drops (negative change) to maintain stability
-    
-    The volatility_weight parameter controls this asymmetry:
-    - volatility_weight > 1: Drops are penalized more than gains are rewarded
-    - This encourages conservative, stable improvement rather than risky strategies
-    
-    PARAMETERS:
-    -----------
-    lat_prev : float
-        Previous laterality value
-    lat_next : float
-        Next laterality value (after action was applied)
-    volatility_weight : float, default=2.0
-        Multiplier for negative changes (higher = more risk-averse)
-    
-    RETURNS:
-    --------
-    reward : float
-        Computed reward value
-        - Positive if laterality increased
-        - Negative (scaled) if laterality decreased
-        - Zero if no change
-    
-    EXAMPLE:
-    --------
-    If lat_prev=0.3, lat_next=0.4: reward = +0.1 (good!)
-    If lat_prev=0.3, lat_next=0.2: reward = 2.0 * (-0.1) = -0.2 (bad, weighted more)
-    """
-    delta = lat_next - lat_prev
-    if delta > 0:
-        # Positive change: reward the improvement directly
-        return delta
-    elif delta < 0:
-        # Negative change: penalize more heavily (volatility_weight multiplier)
-        return volatility_weight * delta
-    # No change: neutral reward
-    return 0.0
-
-
-def compute_laterality_slope(block_avgs):
-    """
-    Compute the slope of laterality improvement over blocks using linear regression.
-    
-    PURPOSE:
-    --------
-    Measures the primary outcome metric: does laterality increase over the course
-    of training? A positive slope indicates successful learning/improvement.
-    
-    METHOD:
-    -------
-    Fits a simple linear regression: laterality ~ block_number
-    Returns the slope coefficient (rate of change per block)
-    
-    INTERPRETATION:
-    ---------------
-    - slope > 0: Laterality increases over time (desired outcome)
-    - slope < 0: Laterality decreases over time (undesired)
-    - slope ≈ 0: No systematic change
-    
-    PARAMETERS:
-    -----------
-    block_avgs : array-like
-        Average laterality value for each block
-        Length = N_BLOCKS (typically 10)
-    
-    RETURNS:
-    --------
-    slope : float
-        Rate of laterality change per block
-        Units: laterality_units / block
-    
-    NOTE:
-    -----
-    This is the PRIMARY METRIC for evaluating bandit performance.
-    The optimization objective is to maximize (bandit_slope - mirror_slope).
-    """
-    x = np.arange(len(block_avgs), dtype=float)
-    slope, _ = np.polyfit(x, block_avgs, 1)
-    return float(slope)
-
-
-def run_episode(sim_data, bandit=None, use_mirror=False,
-                volatility_weight=2.0):
-    """Run one simulation episode using cached rest-seeded history."""
-    # Storage for results
-    trajectory = []   # Full time series
-    block_avgs = []   # Block-level averages
-    prev_action = 0.0 # Track previous action (for potential use in reward)
-
-    for block in range(N_BLOCKS):
-        lag_window = deque(initial_lag_window(sim_data), maxlen=LAG_DEPTH)
-        current_lat = lag_window[0]
-        block_lats = []  # Laterality values for current block
-        
-        for step in range(BLOCK_STEPS):
-            # Context = recent history of laterality values
-            context = np.array(list(lag_window), dtype=np.float32)
-
-            # Select action: either mirror feedback or bandit
-            if use_mirror:
-                # Mirror feedback: NF action = current laterality (clipped)
-                # This is the baseline strategy
-                nf_action = float(np.clip(current_lat, -1.0, 1.0))
-            else:
-                # Bandit selects action based on learned policy
-                nf_action = bandit.select_action(context)
-
-            # Query simulator for next laterality given current state and action
-            next_lat, _ = simulator_step(sim_data, lag_window, nf_action)
-
-            # Update bandit if not using mirror feedback
-            if not use_mirror and bandit is not None:
-                # Compute reward based on laterality change
-                reward = compute_reward(current_lat, next_lat, volatility_weight)
-                # Update bandit's posterior with (context, action, reward) tuple
-                bandit.update(context, nf_action, reward)
-                prev_action = nf_action
-
-            # Update state for next step
-            lag_window.appendleft(next_lat)  # Add new laterality to history
-            current_lat = next_lat           # Update current state
-            trajectory.append(next_lat)      # Record in full trajectory
-            block_lats.append(next_lat)      # Record for block average
-
-        # Compute average laterality for this block
-        block_avgs.append(np.mean(block_lats))
-
-    return np.array(trajectory), np.array(block_avgs)
-
-# ═══════════════════════════ LEAVE-ONE-OUT CROSS-VALIDATION ═══════════════
 
 def run_loocv_with_params(simulators, params):
     """Perform Leave-One-Out Cross-Validation (LOOCV) with given hyperparameters."""
@@ -666,11 +112,13 @@ def run_loocv_with_params(simulators, params):
         # Initialize fresh bandit with current hyperparameters
         # Each fold gets a new bandit (no cross-contamination)
         bandit = RFFThompsonBandit(
-            n_features=100,  # Fixed RFF dimensionality
+            n_features=100,
+            kernel_type='rational_quadratic',
             lengthscale=params['lengthscale'],
             prior_var=1.0,
             noise_var=params['noise_var'],
-            exploration_scale=params['train_exploration']  # High exploration for training
+            exploration_scale=params['train_exploration'],
+            action_low=ACTION_LOW, action_high=ACTION_HIGH, action_bins=ACTION_BINS
         )
 
         # TRAINING PHASE: Run episodes on all training subjects
@@ -678,8 +126,11 @@ def run_loocv_with_params(simulators, params):
             for _ in range(params['train_repeats']):
                 # Run full episode, updating bandit after each step
                 # Bandit gradually learns policy from training data
-                run_episode(simulators[train_subj], bandit=bandit,
-                            volatility_weight=params['volatility_weight'])
+                run_episode(
+                    simulators[train_subj], bandit=bandit,
+                    n_blocks=N_BLOCKS, block_steps=BLOCK_STEPS, lag_depth=LAG_DEPTH,
+                    volatility_weight=params['volatility_weight']
+                )
 
         # Switch to evaluation mode: reduce exploration to exploit learned policy
         bandit.exploration_scale = params['eval_exploration']
@@ -688,21 +139,22 @@ def run_loocv_with_params(simulators, params):
         # Run episode with trained bandit
         traj_bandit, blocks_bandit = run_episode(
             test_sim, bandit=bandit,
+            n_blocks=N_BLOCKS, block_steps=BLOCK_STEPS, lag_depth=LAG_DEPTH,
             volatility_weight=params['volatility_weight']
         )
         # Run episode with mirror feedback baseline
-        traj_mirror, blocks_mirror = run_episode(test_sim, use_mirror=True)
+        traj_mirror, blocks_mirror = run_episode(
+            test_sim, use_mirror=True,
+            n_blocks=N_BLOCKS, block_steps=BLOCK_STEPS, lag_depth=LAG_DEPTH,
+            volatility_weight=params['volatility_weight']
+        )
 
         # Compute primary metric: laterality slope
         slope_b = compute_laterality_slope(blocks_bandit)
         slope_m = compute_laterality_slope(blocks_mirror)
 
-        # Compute secondary metric: downward volatility
-        # Sum of all negative changes (penalizes instability)
-        diffs_b = np.diff(traj_bandit)
-        diffs_m = np.diff(traj_mirror)
-        vol_b = float(np.sum(diffs_b[diffs_b < 0]))
-        vol_m = float(np.sum(diffs_m[diffs_m < 0]))
+        vol_b = compute_downward_volatility(traj_bandit)
+        vol_m = compute_downward_volatility(traj_mirror)
 
         # Combined metric: weighted sum of slope improvement and volatility improvement
         # 70% weight on slope (primary goal), 30% on volatility (stability)
@@ -713,7 +165,7 @@ def run_loocv_with_params(simulators, params):
     # Robust aggregation: trimmed mean (remove top/bottom 10%) × win rate
     # Trimmed mean reduces influence of outliers
     # Win rate ensures bandit beats mirror in majority of cases
-    trimmed = trim_mean(slope_improvements, proportiontocut=0.1)
+    trimmed = trimmed_mean(slope_improvements, proportion_to_cut=0.1)
     win_rate = np.mean([1.0 if x > 0 else 0.0 for x in slope_improvements])
     combined = trimmed * win_rate
     
@@ -811,6 +263,10 @@ def objective(trial, simulators):
 # ═══════════════════════════ MAIN ═══════════════════════════
 
 def main():
+    import optuna
+
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+
     print("Loading simulators...")
     simulators = load_all_simulators()
     print(f"Loaded {len(simulators)} simulators")
