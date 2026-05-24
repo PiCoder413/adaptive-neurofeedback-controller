@@ -20,7 +20,6 @@
 #   - "test": Fast mode using minimal data for debugging
 #   - "single_patient": Train on one specific patient
 #   - "global_all_patients": Train single model on all patients combined
-#   - "compare_personalized": Compare individual models across patients
 #   - "all_patients_individual": Train separate model for each patient
 # =============================================================================
 
@@ -57,7 +56,7 @@ RANDOM_SEED = 42
 KERNEL_TYPE = "rational_quadratic"
 
 # Execution mode - controls which training/simulation strategy to use
-RUN_MODE = "all_patients_individual"  # Options: "test", "single_patient", "global_all_patients", "compare_personalized", "all_patients_individual"
+RUN_MODE = "all_patients_individual"  # Options: "test", "single_patient", "global_all_patients", "all_patients_individual"
 
 # Target patient for single_patient mode
 TARGET_PATIENT = "xp101"
@@ -459,134 +458,6 @@ def plot_results(y_test, y_pred, y_std, title="GP Patient Simulator Predictions"
     plt.show()
 
 
-# =============================================================================
-# SIMULATION FUNCTIONS
-# =============================================================================
-
-def simulate_patient_response(gp, initial_state, nf_sequence, X_scaler=None, y_scaler=None):
-    """
-    Simulate patient's laterality trajectory over time given NF intervention sequence.
-    
-    This is the CORE SIMULATION ENGINE that uses the trained GP model to predict
-    how a patient's brain state evolves in response to neurofeedback.
-    
-    SIMULATION PROCESS:
-    1. Start with initial history of 5 previous laterality values
-    2. For each time step:
-       a. Construct feature vector from history + proposed NF action
-       b. Query GP model to predict next laterality value
-       c. Add prediction to history for next iteration
-    3. Return full trajectory with uncertainties
-    
-    ⚠️  CRITICAL BUG LOCATION - BLOCK INITIALIZATION ISSUE:
-    ──────────────────────────────────────────────────────────────────────────────
-    BUGGY CODE: Lines 460-465 (in the feature construction logic below)
-    
-    CURRENT IMPLEMENTATION (lines 460-465):
-        if len(history) >= 5:
-            features = [history[-1], history[-2], history[-3], history[-4], history[-5], nf]
-        else:
-            features = history[::-1]
-            features = features + [0] * (5 - len(history))  # ← ZERO-PADDING HERE!
-            features.append(nf)
-    
-    THE BUG:
-    - When history has fewer than 5 elements (at simulation start), missing lags
-      are filled with ZEROS (line 464)
-    - This is UNREALISTIC because patients don't have zero brain activity
-    - Causes poor predictions during early simulation steps
-    
-    WHY THIS IS A PROBLEM:
-    1. Training data used REAL rest-period values to seed lags (see get_vectors_lagged.py)
-    2. But simulation uses ARTIFICIAL zeros instead
-    3. This TRAINING/SIMULATION MISMATCH causes:
-       - Inaccurate early predictions
-       - Unrealistic trajectory jumps at block starts
-       - Biased parameter estimates if simulating from scratch
-    
-    THE FIX (implement this for realistic simulations):
-    Replace zero-padding with pre-saved training data values:
-    
-        # BEFORE SIMULATION STARTS, load recent training data:
-        # training_data = load_recent_laterality_values(patient_id)  
-        # initial_history = deque(training_data[-5:], maxlen=LAG_DEPTH)
-        
-        # Then use real values instead of zeros:
-        if len(history) < 5:
-            # Pad with actual historical values, not zeros
-            padding_needed = 5 - len(history)
-            historical_values = training_data[-padding_needed:]  # Real past values
-            features = list(historical_values) + list(history) + [nf]
-        else:
-            features = [history[-1], history[-2], history[-3], history[-4], history[-5], nf]
-    
-    IMPACT OF FIX:
-    - Simulation starts from realistic physiological baseline
-    - Early predictions match quality of later predictions
-    - Consistent with how training data was constructed
-    ──────────────────────────────────────────────────────────────────────────────
-    
-    Parameters:
-        gp: Trained GaussianProcessRegressor model
-        initial_state: List of initial laterality values (should be 5+ elements)
-        nf_sequence: Array of neurofeedback actions to apply at each step
-        X_scaler: Feature scaler from training (if normalization was used)
-        y_scaler: Target scaler from training (if normalization was used)
-        
-    Returns:
-        predictions: Array of predicted laterality values (one per NF action)
-        uncertainties: Array of predicted standard deviations
-    """
-    print(f"\nSimulating patient response for {len(nf_sequence)} steps...")
-    
-    # Initialize history with last 5 states from initial condition
-    # ⚠️ BUG NOTE: If initial_state has <5 elements, we'll hit the zero-padding bug below
-    history = list(initial_state[-5:])  # Last 5 states
-    predictions = []
-    uncertainties = []
-    
-    for i, nf in enumerate(nf_sequence):
-        # ──────────────────────────────────────────────────────────────────────
-        # ⚠️ BUG LOCATION: Feature construction with potential zero-padding
-        # See docstring above for detailed explanation and fix
-        # ──────────────────────────────────────────────────────────────────────
-        
-        # Create feature vector: [lat(t), lat(t-1), lat(t-2), lat(t-3), lat(t-4), NF(t)]
-        # Order matters! Most recent first, oldest last
-        if len(history) >= 5:
-            # Normal case: we have enough history
-            # Features ordered: [most_recent, ..., oldest, current_NF]
-            features = [history[-1], history[-2], history[-3], history[-4], history[-5], nf]
-        else:
-            # ⚠️ BUG TRIGGERED: Not enough history (happens at simulation start)
-            # Current code pads with zeros - THIS IS THE BUG!
-            features = history[::-1]  # Reverse to get [oldest, ..., most_recent]
-            features = features + [0] * (5 - len(history))  # ← ZERO-PADDING BUG HERE
-            features.append(nf)
-        
-        # Scale features if scaler was used during training
-        features = np.array(features).reshape(1, -1)
-        if X_scaler is not None:
-            features_scaled = X_scaler.transform(features)
-        else:
-            features_scaled = features
-        
-        # Query GP model for prediction and uncertainty
-        pred, std = gp.predict(features_scaled, return_std=True)
-        
-        # Denormalize prediction back to original scale
-        if y_scaler is not None:
-            pred = y_scaler.inverse_transform(pred.reshape(-1, 1)).ravel()[0]
-        
-        predictions.append(pred)
-        uncertainties.append(std[0])
-        
-        # Update history with new prediction (for next iteration)
-        history.append(pred)
-    
-    return np.array(predictions), np.array(uncertainties)
-
-# ---------------- MAIN MODES ----------------
 def run_test_mode():
     """Run in test mode - fast, minimal data"""
     print("\n" + "="*60)
@@ -649,39 +520,6 @@ def run_single_patient_mode(patient_id):
     plot_results(y_test, y_pred, y_std, 
                 title=f"Personalized GP for {patient_id} ({KERNEL_TYPE.upper()}, R²={r2:.3f})")
     
-    # Example simulation
-    print("\n" + "="*60)
-    print("EXAMPLE SIMULATION")
-    print("="*60)
-    
-    initial_states = X_train[-1, :5]
-    initial_lat = y_train[-1]
-    initial_state = list(initial_states) + [initial_lat]
-    
-    test_nf_sequence = X_test[:50, -1]
-    predictions, uncertainties = simulate_patient_response(
-        gp, initial_state, test_nf_sequence, X_scaler, y_scaler
-    )
-    
-    # Plot simulation
-    plt.figure(figsize=(12, 6))
-    plt.plot(predictions, 'b-', label='Simulated Laterality', linewidth=2)
-    plt.fill_between(range(len(predictions)),
-                    predictions - 2*uncertainties,
-                    predictions + 2*uncertainties,
-                    alpha=0.2, color='b', label='±2σ Uncertainty')
-    plt.plot(test_nf_sequence, 'r--', label='NF Actions (scaled)', alpha=0.7)
-    plt.xlabel('Simulation Step')
-    plt.ylabel('Laterality / NF Action')
-    plt.title(f'Patient {patient_id} Simulation ({len(predictions)} steps)')
-    plt.legend()
-    plt.grid(True, alpha=0.3)
-    plt.show()
-    
-    print(f"\nSimulation complete for {patient_id}!")
-    print(f"Average simulated laterality: {np.mean(predictions):.4f}")
-    print(f"Average uncertainty: {np.mean(uncertainties):.4f}")
-    
     return gp, X_scaler, y_scaler, mse, mae, r2
 
 def run_global_all_patients_mode():
@@ -716,67 +554,6 @@ def run_global_all_patients_mode():
     
     return gp, X_scaler, y_scaler, mse, mae, r2
 
-def compare_personalized_models():
-    """Train and compare personalized models for multiple patients"""
-    print("\n" + "="*60)
-    print("PERSONALIZED MODELS COMPARISON")
-    print("="*60)
-    
-    results = {}
-    
-    # Test on first 3 patients for comparison
-    for patient_id in SUBJECTS[:3]:
-        try:
-            print(f"\n{'='*40}")
-            print(f"Training personalized model for {patient_id}")
-            print('='*40)
-            
-            # Load and split patient data
-            X, y = load_patient_data(patient_id)
-            X_train, X_test, y_train, y_test = create_time_series_split(
-                X, y, train_ratio=TRAIN_TEST_SPLIT
-            )
-            
-            # Train GP
-            gp, X_scaler, y_scaler = train_gp_model(
-                X_train, y_train, kernel_type=KERNEL_TYPE, normalize=True
-            )
-            
-            # Evaluate
-            _, _, mse, mae, _, r2 = evaluate_gp_model(
-                gp, X_test, y_test, X_scaler, y_scaler
-            )
-            
-            results[patient_id] = {
-                'mse': mse,
-                'mae': mae,
-                'r2': r2,
-                'n_samples': len(X)
-            }
-            
-        except Exception as e:
-            print(f"Error processing {patient_id}: {e}")
-    
-    # Display comparison
-    print("\n" + "="*60)
-    print("PERSONALIZED MODELS COMPARISON RESULTS")
-    print("="*60)
-    
-    print(f"\n{'Patient':<10} {'Samples':<10} {'MSE':<12} {'MAE':<12} {'R²':<10}")
-    print("-" * 55)
-    
-    for patient_id, metrics in results.items():
-        print(f"{patient_id:<10} {metrics['n_samples']:<10} {metrics['mse']:<12.6f} "
-              f"{metrics['mae']:<12.6f} {metrics['r2']:<10.3f}")
-    
-    # Calculate averages
-    avg_mse = np.mean([m['mse'] for m in results.values()])
-    avg_mae = np.mean([m['mae'] for m in results.values()])
-    avg_r2 = np.mean([m['r2'] for m in results.values()])
-    
-    print("-" * 55)
-    print(f"{'AVERAGE':<10} {'-':<10} {avg_mse:<12.6f} {avg_mae:<12.6f} {avg_r2:<10.3f}")
-
 # ---------------- MAIN EXECUTION ----------------
 def main():
     print("=" * 60)
@@ -800,10 +577,6 @@ def main():
             gp, X_scaler, y_scaler, mse, mae, r2 = run_global_all_patients_mode()
             patient_count = len(SUBJECTS)
             
-        elif RUN_MODE == "compare_personalized":
-            # Compare personalized models
-            compare_personalized_models()
-            return
         elif RUN_MODE == "all_patients_individual":
             for patient_id in SUBJECTS:
                 TARGET_PATIENT = patient_id
@@ -827,27 +600,26 @@ def main():
         else:
             raise ValueError(f"Unknown run mode: {RUN_MODE}")
         
-        # Save model for later use (except in comparison mode)
-        if RUN_MODE != "compare_personalized":
-            import joblib
-            model_dir = r"C:\Users\bhara\OneDrive\Desktop\gp_patient_simulators"
+        # Save model for later use
+        import joblib
+        model_dir = r"C:\Users\bhara\OneDrive\Desktop\gp_patient_simulators"
 
-            os.makedirs(model_dir, exist_ok=True)
-            
-            model_data = {
-                'gp': gp,
-                'X_scaler': X_scaler,
-                'y_scaler': y_scaler,
-                'kernel_type': KERNEL_TYPE,
-                'run_mode': RUN_MODE,
-                'patient_count': patient_count,
-                'test_performance': {'mse': mse, 'mae': mae, 'r2': r2}
-            }
-            
-            model_file = os.path.join(model_dir, f"gp_simulator_{TARGET_PATIENT}_{KERNEL_TYPE}.joblib")
+        os.makedirs(model_dir, exist_ok=True)
+        
+        model_data = {
+            'gp': gp,
+            'X_scaler': X_scaler,
+            'y_scaler': y_scaler,
+            'kernel_type': KERNEL_TYPE,
+            'run_mode': RUN_MODE,
+            'patient_count': patient_count,
+            'test_performance': {'mse': mse, 'mae': mae, 'r2': r2}
+        }
+        
+        model_file = os.path.join(model_dir, f"gp_simulator_{TARGET_PATIENT}_{KERNEL_TYPE}.joblib")
 
-            joblib.dump(model_data, model_file)
-            print(f"\n✅ Model saved to: {model_file}")
+        joblib.dump(model_data, model_file)
+        print(f"\n✅ Model saved to: {model_file}")
         
         print("\n" + "="*60)
         print("SIMULATION COMPLETE!")
