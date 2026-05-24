@@ -20,7 +20,6 @@
 #   - "test": Fast mode using minimal data for debugging
 #   - "single_patient": Train on one specific patient
 #   - "global_all_patients": Train single model on all patients combined
-#   - "compare_personalized": Compare individual models across patients
 #   - "all_patients_individual": Train separate model for each patient
 # =============================================================================
 
@@ -57,7 +56,7 @@ RANDOM_SEED = 42
 KERNEL_TYPE = "rational_quadratic"
 
 # Execution mode - controls which training/simulation strategy to use
-RUN_MODE = "all_patients_individual"  # Options: "test", "single_patient", "global_all_patients", "compare_personalized", "all_patients_individual"
+RUN_MODE = "all_patients_individual"  # Options: "test", "single_patient", "global_all_patients", "all_patients_individual"
 
 # Target patient for single_patient mode
 TARGET_PATIENT = "xp101"
@@ -555,67 +554,6 @@ def run_global_all_patients_mode():
     
     return gp, X_scaler, y_scaler, mse, mae, r2
 
-def compare_personalized_models():
-    """Train and compare personalized models for multiple patients"""
-    print("\n" + "="*60)
-    print("PERSONALIZED MODELS COMPARISON")
-    print("="*60)
-    
-    results = {}
-    
-    # Test on first 3 patients for comparison
-    for patient_id in SUBJECTS[:3]:
-        try:
-            print(f"\n{'='*40}")
-            print(f"Training personalized model for {patient_id}")
-            print('='*40)
-            
-            # Load and split patient data
-            X, y = load_patient_data(patient_id)
-            X_train, X_test, y_train, y_test = create_time_series_split(
-                X, y, train_ratio=TRAIN_TEST_SPLIT
-            )
-            
-            # Train GP
-            gp, X_scaler, y_scaler = train_gp_model(
-                X_train, y_train, kernel_type=KERNEL_TYPE, normalize=True
-            )
-            
-            # Evaluate
-            _, _, mse, mae, _, r2 = evaluate_gp_model(
-                gp, X_test, y_test, X_scaler, y_scaler
-            )
-            
-            results[patient_id] = {
-                'mse': mse,
-                'mae': mae,
-                'r2': r2,
-                'n_samples': len(X)
-            }
-            
-        except Exception as e:
-            print(f"Error processing {patient_id}: {e}")
-    
-    # Display comparison
-    print("\n" + "="*60)
-    print("PERSONALIZED MODELS COMPARISON RESULTS")
-    print("="*60)
-    
-    print(f"\n{'Patient':<10} {'Samples':<10} {'MSE':<12} {'MAE':<12} {'R²':<10}")
-    print("-" * 55)
-    
-    for patient_id, metrics in results.items():
-        print(f"{patient_id:<10} {metrics['n_samples']:<10} {metrics['mse']:<12.6f} "
-              f"{metrics['mae']:<12.6f} {metrics['r2']:<10.3f}")
-    
-    # Calculate averages
-    avg_mse = np.mean([m['mse'] for m in results.values()])
-    avg_mae = np.mean([m['mae'] for m in results.values()])
-    avg_r2 = np.mean([m['r2'] for m in results.values()])
-    
-    print("-" * 55)
-    print(f"{'AVERAGE':<10} {'-':<10} {avg_mse:<12.6f} {avg_mae:<12.6f} {avg_r2:<10.3f}")
-
 # ---------------- MAIN EXECUTION ----------------
 def main():
     print("=" * 60)
@@ -639,10 +577,6 @@ def main():
             gp, X_scaler, y_scaler, mse, mae, r2 = run_global_all_patients_mode()
             patient_count = len(SUBJECTS)
             
-        elif RUN_MODE == "compare_personalized":
-            # Compare personalized models
-            compare_personalized_models()
-            return
         elif RUN_MODE == "all_patients_individual":
             for patient_id in SUBJECTS:
                 TARGET_PATIENT = patient_id
@@ -666,27 +600,26 @@ def main():
         else:
             raise ValueError(f"Unknown run mode: {RUN_MODE}")
         
-        # Save model for later use (except in comparison mode)
-        if RUN_MODE != "compare_personalized":
-            import joblib
-            model_dir = r"C:\Users\bhara\OneDrive\Desktop\gp_patient_simulators"
+        # Save model for later use
+        import joblib
+        model_dir = r"C:\Users\bhara\OneDrive\Desktop\gp_patient_simulators"
 
-            os.makedirs(model_dir, exist_ok=True)
-            
-            model_data = {
-                'gp': gp,
-                'X_scaler': X_scaler,
-                'y_scaler': y_scaler,
-                'kernel_type': KERNEL_TYPE,
-                'run_mode': RUN_MODE,
-                'patient_count': patient_count,
-                'test_performance': {'mse': mse, 'mae': mae, 'r2': r2}
-            }
-            
-            model_file = os.path.join(model_dir, f"gp_simulator_{TARGET_PATIENT}_{KERNEL_TYPE}.joblib")
+        os.makedirs(model_dir, exist_ok=True)
+        
+        model_data = {
+            'gp': gp,
+            'X_scaler': X_scaler,
+            'y_scaler': y_scaler,
+            'kernel_type': KERNEL_TYPE,
+            'run_mode': RUN_MODE,
+            'patient_count': patient_count,
+            'test_performance': {'mse': mse, 'mae': mae, 'r2': r2}
+        }
+        
+        model_file = os.path.join(model_dir, f"gp_simulator_{TARGET_PATIENT}_{KERNEL_TYPE}.joblib")
 
-            joblib.dump(model_data, model_file)
-            print(f"\n✅ Model saved to: {model_file}")
+        joblib.dump(model_data, model_file)
+        print(f"\n✅ Model saved to: {model_file}")
         
         print("\n" + "="*60)
         print("SIMULATION COMPLETE!")
