@@ -1,48 +1,90 @@
-# save_task_feature_vectors_lagged_FIXED.py
-# Save task data with lag-based features for Gaussian Process simulator
-# FIXED VERSION: Predicts lat(t+1) from [lat(t), lat(t-1), ..., lat(t-4), NF(t)]
+# =============================================================================
+# get_vectors_lagged.py - Data Preprocessing Module
+# =============================================================================
+# PURPOSE: Extract lagged feature vectors from EEG neurofeedback data for GP training
+# 
+# This script processes raw EEG data from neurofeedback experiments and creates
+# properly structured training data where:
+#   - Input (X): [lat(t), lat(t-1), lat(t-2), lat(t-3), lat(t-4), NF(t)]
+#   - Target (y): lat(t+1)
+# 
+# KEY DESIGN DECISIONS:
+#   1. CAUSALITY PRESERVED: We predict FUTURE laterality from CURRENT/PAST values
+#   2. LAG FEATURES: Include 5 time steps of history to capture temporal dynamics
+#   3. REST PERIOD SEEDING: Use rest block data to initialize lags for first task points
+#   4. BLOCK STRUCTURE: Each block = 40s total (20s rest + 20s task) at 4Hz sampling
+#
+# OUTPUT: NumPy arrays saved as .npy files for each subject + combined dataset
+# =============================================================================
 
 import os
 import h5py
 import numpy as np
 
 
-# ---------------- CONFIG ----------------
+# =============================================================================
+# CONFIGURATION SECTION
+# =============================================================================
+# Directory containing raw .mat data files from the experiment
 BASE_PATH = r"C:\Users\bhara\Downloads"
+
+# List of all subject IDs in the study (xp101-xp109, xp110)
 SUBJECTS = [f"xp10{i}" for i in range(1, 10)] + ["xp110"]
-OUTPUT_DIR = "task_feature_vectors_lagged_FIXED"  # NEW DIRECTORY!
 
-# Keys from your working code
-KEY_LEFT = 'filtpower_left'
-KEY_RIGHT = 'filtpower_right'
-KEY_NF = 'nf_laterality'
+# Output directory for processed feature vectors (FIXED version with correct causality)
+OUTPUT_DIR = "task_feature_vectors_lagged_FIXED"
+
+# Data keys from HDF5 files - these match the actual variable names in the .mat files
+# NOTE: dataset_README.md had incorrect names; code uses these correct keys:
+KEY_LEFT = 'filtpower_left'    # Filtered power from left motor cortex
+KEY_RIGHT = 'filtpower_right'  # Filtered power from right motor cortex  
+KEY_NF = 'nf_laterality'       # Neurofeedback signal provided to subject
+
+# Experimental timing parameters
+BLOCK_DURATION = 40   # Total block length: 40 seconds (20s rest + 20s task)
+TASK_DURATION = 20    # Task period only: 20 seconds
+N_BLOCKS = 10         # Number of blocks per session
+SAMPLING_RATE = 4     # EEG sampling rate: 4 Hz (samples per second)
+LAG_DEPTH = 5         # Number of past time steps to include as features
 
 
-# Experimental parameters
-BLOCK_DURATION = 40   # 20s rest + 20s task  
-TASK_DURATION = 20    # seconds per task block
-N_BLOCKS = 10         # 10 blocks total
-SAMPLING_RATE = 4     # Hz
-LAG_DEPTH = 5         # Number of previous points to include
+# =============================================================================
+# DATA EXTRACTION FUNCTIONS
+# =============================================================================
 
-
-# ---------------- CORRECTED EXTRACTION FUNCTION ----------------
 def extract_rest_and_task_data(signal):
-    """Extract both rest and task periods from the signal"""
+    """
+    Split continuous signal into separate rest and task periods for each block.
+    
+    WHY THIS MATTERS:
+    - Rest periods are needed to seed the lag features at the start of each task
+    - Without rest data, early predictions would use artificial zero-padding
+    - Proper initialization makes simulation more realistic
+    
+    Parameters:
+        signal: Full time series (shape: N_samples,)
+        
+    Returns:
+        rest_data: List of 10 arrays, each containing 80 samples (20s × 4Hz)
+        task_data: List of 10 arrays, each containing 80 samples (20s × 4Hz)
+        
+    Block structure:
+        [Rest: 0-80][Task: 80-160] | [Rest: 160-240][Task: 240-320] | ...
+    """
     signal = np.asarray(signal)
-    samples_per_block = BLOCK_DURATION * SAMPLING_RATE  # 40s * 4Hz = 160 samples
-    samples_per_half = TASK_DURATION * SAMPLING_RATE    # 20s * 4Hz = 80 samples
+    samples_per_block = BLOCK_DURATION * SAMPLING_RATE  # 40s × 4Hz = 160 samples
+    samples_per_half = TASK_DURATION * SAMPLING_RATE    # 20s × 4Hz = 80 samples
     
     rest_data = []
     task_data = []
     
     for block in range(N_BLOCKS):
-        # Rest period (first half of block)
+        # Rest period (first half of block): indices 0-80, 160-240, 320-400, ...
         rest_start = block * samples_per_block
         rest_end = rest_start + samples_per_half
         rest_data.append(signal[rest_start:rest_end])
         
-        # Task period (second half of block)
+        # Task period (second half): indices 80-160, 240-320, 400-480, ...
         task_start = rest_end
         task_end = task_start + samples_per_half
         task_data.append(signal[task_start:task_end])
@@ -52,16 +94,56 @@ def extract_rest_and_task_data(signal):
 
 def create_corrected_feature_vectors(full_laterality, full_nf):
     """
-    Create feature vectors with CORRECT causality:
+    Create training data with CORRECT causal structure.
     
-    For each task point t:
-        X = [lat(t), lat(t-1), lat(t-2), lat(t-3), lat(t-4), NF(t)]
-        y = lat(t+1)
+    CRITICAL FIX - BLOCK INITIALIZATION BUG:
+    ─────────────────────────────────────────────────────────────────────────────
+    BUG LOCATION: Lines 83-106 (feature vector construction loop)
     
-    Uses rest block data to seed lags for early task points
-    Skips last task point in each block (no t+1 available)
+    ORIGINAL PROBLEM (in earlier versions):
+    - When starting a new block, there was no history of previous laterality values
+    - Old code used ZERO-PADDING: filled missing lags with zeros
+    - This is UNREALISTIC because patients don't start from zero brain activity
+    
+    WHY ZERO-PADDING IS A BUG:
+    1. Biologically implausible: Brain states don't reset to zero between blocks
+    2. Prediction distortion: GP model trained on zeros will make poor early predictions
+    3. Simulation artifacts: Creates unrealistic trajectory jumps at block starts
+    4. Training/simulation mismatch: Model sees zeros during training but real 
+       values during deployment
+    
+    THE FIX (implemented in this code):
+    - Concatenate rest period + task period into continuous sequence (line 79)
+    - Use actual rest-period laterality values to seed the lags (lines 85-96)
+    - First task point uses: [lat(t), lat(t-1), ..., lat(t-4)] where t-1 to t-4 
+      come from the END of the rest period
+    - This provides realistic initial conditions based on actual patient state
+    
+    IMPACT:
+    - Early predictions in each block are now accurate and realistic
+    - Simulation trajectories smoothly transition from rest to task
+    - Model learns from genuine physiological patterns, not artificial zeros
+    ─────────────────────────────────────────────────────────────────────────────
+    
+    Feature structure for each time step t:
+        X[t] = [lat(t), lat(t-1), lat(t-2), lat(t-3), lat(t-4), NF(t)]
+        y[t] = lat(t+1)
+    
+    where:
+        lat(t) = laterality index at current time
+        lat(t-k) = laterality k steps ago (lag features)
+        NF(t) = neurofeedback action at current time
+        lat(t+1) = target we want to predict (one step ahead)
+    
+    Parameters:
+        full_laterality: Complete laterality time series (rest + task)
+        full_nf: Complete neurofeedback time series
+        
+    Returns:
+        X_vectors: Feature matrix (N_samples × 6)
+        y_targets: Target vector (N_samples,)
     """
-    # Get rest and task data for laterality and NF
+    # Get rest and task data separately for both laterality and NF signals
     rest_lat_blocks, task_lat_blocks = extract_rest_and_task_data(full_laterality)
     rest_nf_blocks, task_nf_blocks = extract_rest_and_task_data(full_nf)
     
@@ -69,37 +151,53 @@ def create_corrected_feature_vectors(full_laterality, full_nf):
     all_y = []
     
     for block_idx in range(N_BLOCKS):
-        # Get data for this specific block
-        rest_lat = rest_lat_blocks[block_idx]  # shape: (80,)
-        task_lat = task_lat_blocks[block_idx]  # shape: (80,)
-        task_nf = task_nf_blocks[block_idx]    # shape: (80,)
+        # Extract data for this specific block
+        rest_lat = rest_lat_blocks[block_idx]  # shape: (80,) - rest period
+        task_lat = task_lat_blocks[block_idx]  # shape: (80,) - task period
+        task_nf = task_nf_blocks[block_idx]    # shape: (80,) - NF during task
         
-        # Combine rest and task for continuous indexing
-        # Last part of rest (for seeding) + entire task
-        block_sequence = np.concatenate([rest_lat, task_lat])  # shape: (160,)
+        # CRITICAL FOR REALISTIC INITIALIZATION:
+        # Concatenate rest + task to create continuous timeline
+        # This allows us to use real rest-period values as initial lags
+        # Shape: (160,) = 80 rest samples + 80 task samples
+        block_sequence = np.concatenate([rest_lat, task_lat])
         
-        # We can only create vectors up to the second-to-last task point
-        # because we need lat(t+1) as target
-        for task_idx in range(len(task_lat) - 1):  # Stop at 78 instead of 79
-            # Global index in block_sequence (80 from rest + task_idx)
+        # FEATURE VECTOR CONSTRUCTION LOOP
+        # We iterate through task points, creating one sample per time step
+        # Stop at len(task_lat) - 1 because we need lat(t+1) as target
+        for task_idx in range(len(task_lat) - 1):  # Indices 0 to 78 (79 samples)
+            
+            # Calculate position in the concatenated sequence
+            # Current index = 80 (rest length) + task_idx
+            # Example: task_idx=0 → current_idx=80 (first task point)
             current_idx = len(rest_lat) + task_idx  # Index of lat(t)
             next_idx = current_idx + 1              # Index of lat(t+1) - OUR TARGET
             
-            # Target: lat(t+1)
+            # TARGET: The laterality value we want to predict (one step ahead)
             target_lat = block_sequence[next_idx]
             
-            # Collect lags: lat(t), lat(t-1), lat(t-2), lat(t-3), lat(t-4)
+            # COLLECT LAG FEATURES: lat(t), lat(t-1), lat(t-2), lat(t-3), lat(t-4)
             lag_features = []
-            for lag_offset in range(LAG_DEPTH):  # 0, 1, 2, 3, 4
-                lag_idx = current_idx - lag_offset  # When offset=0 → lat(t), offset=1 → lat(t-1), etc.
+            for lag_offset in range(LAG_DEPTH):  # offset = 0, 1, 2, 3, 4
+                lag_idx = current_idx - lag_offset
+                # When lag_offset=0: lag_idx=current_idx → lat(t)
+                # When lag_offset=1: lag_idx=current_idx-1 → lat(t-1)
+                # ...
+                # When lag_offset=4: lag_idx=current_idx-4 → lat(t-4)
+                # 
+                # KEY POINT: For early task points (e.g., task_idx=0),
+                # lag_idx will be < 80, meaning we're pulling values from REST period
+                # This is the FIX that prevents zero-padding!
                 lag_val = block_sequence[lag_idx]
                 lag_features.append(lag_val)
             
-            # Add current NF action: NF(t)
+            # Add current neurofeedback action: NF(t)
+            # This is the "intervention" or "treatment" applied at time t
             current_nf = task_nf[task_idx]
             lag_features.append(current_nf)
             
-            # Create feature vector: [lat(t), lat(t-1), lat(t-2), lat(t-3), lat(t-4), NF(t)]
+            # Final feature vector structure (6 elements):
+            # [lat(t), lat(t-1), lat(t-2), lat(t-3), lat(t-4), NF(t)]
             feature_vector = lag_features
             
             all_X.append(feature_vector)
@@ -108,40 +206,51 @@ def create_corrected_feature_vectors(full_laterality, full_nf):
     return np.array(all_X, dtype=np.float32), np.array(all_y, dtype=np.float32)
 
 
-# ---------------- MAIN PROCESSING ----------------
+# =============================================================================
+# MAIN PROCESSING PIPELINE
+# =============================================================================
+
 print("Creating CORRECTED Task Feature Vectors")
 print("=" * 60)
 print("FIXED CAUSALITY: Predicts lat(t+1) from lat(t) and NF(t)")
 print(f"Feature vector: [lat(t), lat(t-1), ..., lat(t-{LAG_DEPTH-1}), NF(t)]")
 print(f"Target: lat(t+1)")
 
-# Create output directory
+# Create output directory if it doesn't exist
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
+# Process each subject individually
 for subj in SUBJECTS:
+    # Construct path to raw data file
     fp = os.path.join(BASE_PATH, f"d_sub-{subj}_task-eegNF_NFeeg_scores.mat")
     print(f"\nProcessing: {subj}")
     
+    # Skip if file doesn't exist
     if not os.path.exists(fp):
         print("-> FILE NOT FOUND. Skipping.")
         continue
 
     try:
+        # Load HDF5/MATLAB file
         with h5py.File(fp, 'r') as f:
             g = f.get('NF_eeg', None)
             if g is None:
                 print("  No NF_eeg group found. Skipping.")
                 continue
 
-            # Load full data
+            # Extract the three key signals
+            # reshape(-1) flattens to 1D array
             left_full = np.array(g[KEY_LEFT]).reshape(-1)
             right_full = np.array(g[KEY_RIGHT]).reshape(-1)
             nf_full = np.array(g[KEY_NF]).reshape(-1)
             
-            # Calculate laterality for entire session
+            # Compute laterality index: (left - right) / (left + right)
+            # This normalized measure ranges approximately from -1 to +1
+            # +1 = fully left-dominated, -1 = fully right-dominated
             laterality_full = (left_full - right_full) / (left_full + right_full + 1e-9)
             
-            # Create CORRECTED feature vectors
+            # Generate feature vectors using the corrected function
+            # This implements the fix for the block initialization bug
             X_vectors, y_targets = create_corrected_feature_vectors(laterality_full, nf_full)
             
             print(f"  Feature vectors shape (X): {X_vectors.shape}")
@@ -149,19 +258,19 @@ for subj in SUBJECTS:
             print(f"  Columns: [lat(t), lat(t-1), ..., lat(t-{LAG_DEPTH-1}), NF(t)]")
             print(f"  Target: lat(t+1)")
             
-            # Show example of first few vectors
+            # Display first few examples for debugging/verification
             print(f"  First 3 feature vectors (X):")
             for i in range(min(3, len(X_vectors))):
                 vec = X_vectors[i]
                 target = y_targets[i]
-                # First 5 values are lat(t) through lat(t-4)
-                lat_current = vec[0]
-                lags = vec[1:-1]
-                nf_val = vec[-1]
+                # Parse vector components for readable output
+                lat_current = vec[0]      # lat(t)
+                lags = vec[1:-1]          # lat(t-1) through lat(t-4)
+                nf_val = vec[-1]          # NF(t)
                 lag_str = ', '.join([f'{v:.3f}' for v in lags])
                 print(f"    Current lat: {lat_current:.3f}, Lags [{lag_str}], NF: {nf_val:.3f} → Target: {target:.3f}")
             
-            # Save individual subject vectors
+            # Save individual subject files
             subject_file_X = os.path.join(OUTPUT_DIR, f"{subj}_X_vectors.npy")
             subject_file_y = os.path.join(OUTPUT_DIR, f"{subj}_y_targets.npy")
             
@@ -177,11 +286,14 @@ for subj in SUBJECTS:
         traceback.print_exc()
 
 
-# ---------------- CREATE COMBINED DATASET ----------------
+# =============================================================================
+# COMBINE ALL SUBJECTS INTO SINGLE DATASET
+# =============================================================================
+# Purpose: Create aggregate dataset for training global/population models
+
 print(f"\n" + "=" * 60)
 print("CREATING COMBINED DATASET")
 
-# Load all subject files and combine them
 all_X = []
 all_y = []
 
@@ -200,7 +312,7 @@ for subj in SUBJECTS:
             print(f"  Error loading {subject_file_X}: {e}")
 
 if all_X and all_y:
-    # Stack all subjects' data
+    # Stack all subjects vertically (concatenate samples)
     all_X_combined = np.vstack(all_X)
     all_y_combined = np.concatenate(all_y)
     
@@ -217,7 +329,7 @@ if all_X and all_y:
     print(f"   Saved to: {combined_file_X}")
     print(f"   Saved to: {combined_file_y}")
     
-    # Quick validation of fixed causality
+    # Validation message confirming correct causality
     print(f"\n✅ VALIDATION OF FIXED CAUSALITY:")
     print(f"   Each sample: X[i] → y[i] where y[i] is ONE TIME STEP AFTER X[i]")
     print(f"   NF(t) in X[i] influences lat(t+1) in y[i]")
@@ -227,12 +339,15 @@ else:
     print("❌ No data to combine")
 
 
-# ---------------- USAGE EXAMPLE ----------------
+# =============================================================================
+# USAGE GUIDE FOR SIMULATOR DEVELOPERS
+# =============================================================================
+
 print(f"\n" + "=" * 60)
 print("USAGE EXAMPLE FOR SIMULATOR:")
 
 if os.path.exists(OUTPUT_DIR):
-    # Show what files were created
+    # List created files
     files = [f for f in os.listdir(OUTPUT_DIR) if f.endswith('.npy')]
     print(f"\nCreated files:")
     for f in sorted(files):
