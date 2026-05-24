@@ -31,18 +31,6 @@ ARCHITECTURE OVERVIEW:
   Patient data    Learns optimal      Computes metrics    Suggests better
   (10 patients)   NF actions          (slope, volatility)  hyperparameters
 
-CRITICAL NOTE ABOUT BLOCK INITIALIZATION BUG:
-----------------------------------------------
-⚠️  IMPORTANT: This file uses simulator_step() from GPsimV1.py which contains
-    a block initialization bug. When the simulation starts, if the lag_window
-    has fewer than LAG_DEPTH (5) elements, it gets padded with seed_lat values.
-    However, the simulator's GP model was trained on data that used REAL historical
-    values, not artificial seeds. This creates a mismatch between training and
-    simulation conditions, potentially causing unrealistic early predictions.
-    
-    See GPsimV1.py lines ~481-527 for detailed bug documentation.
-    Impact: Early block predictions may be inaccurate, affecting slope calculations.
-
 ================================================================================
 """
 
@@ -64,6 +52,7 @@ optuna.logging.set_verbosity(optuna.logging.WARNING)
 # Path to directory containing pre-trained GP patient simulators
 # Each simulator is a .joblib file containing: gp model, X_scaler, y_scaler
 SIMULATOR_DIR = r"C:\Users\bhara\OneDrive\Desktop\gp_patient_simulators_full"
+TRAINING_VECTOR_DIR = r"C:\Users\bhara\OneDrive\Desktop\ISEF data visuals\task_feature_vectors_lagged_FIXED"
 
 # List of 10 patient identifiers (xp101-xp109, xp110)
 # These correspond to the saved GP simulator files
@@ -90,6 +79,17 @@ ACTION_HIGH =  0.50  # Maximum NF action value
 N_TRIALS      = 50       # Total hyperparameter combinations to evaluate
 EVAL_SEEDS    = [42, 0, 1]  # Random seeds for evaluation (prevents seed exploitation)
 N_JOBS        = 1         # Parallel jobs (1 for Windows compatibility)
+
+
+def load_seed_windows(subj):
+    seed_path = os.path.join(TRAINING_VECTOR_DIR, f"{subj}_rest_seed_windows.npy")
+    if os.path.exists(seed_path):
+        return np.load(seed_path).astype(np.float32)
+
+    x_path = os.path.join(TRAINING_VECTOR_DIR, f"{subj}_X_vectors.npy")
+    if os.path.exists(x_path):
+        return np.load(x_path)[::BLOCK_STEPS, :LAG_DEPTH].astype(np.float32)
+    return None
 
 # ═══════════════════════════ RFF THOMPSON SAMPLING BANDIT CLASS ══════════════
 
@@ -446,49 +446,28 @@ def load_all_simulators():
     for subj in SUBJECTS:
         path = os.path.join(SIMULATOR_DIR, f"gp_simulator_{subj}_{SIM_KERNEL}.joblib")
         if os.path.exists(path):
-            simulators[subj] = joblib.load(path)
+            sim_data = joblib.load(path)
+            if sim_data.get('rest_seed_windows') is None:
+                sim_data['rest_seed_windows'] = load_seed_windows(subj)
+            simulators[subj] = sim_data
     return simulators
+
+
+def initial_lag_window(sim_data):
+    """Return one cached block-start lag window, falling back only for legacy data."""
+    seed_windows = sim_data.get('rest_seed_windows')
+    if seed_windows is not None:
+        seed_windows = np.asarray(seed_windows, dtype=np.float32)
+        if seed_windows.ndim == 2:
+            seed_windows = seed_windows[np.isfinite(seed_windows).all(axis=1)]
+        if seed_windows.ndim == 2 and seed_windows.shape[1] == LAG_DEPTH and len(seed_windows):
+            return seed_windows[np.random.randint(len(seed_windows))].tolist()
+    return [0.0] * LAG_DEPTH
 
 
 def simulator_step(sim_data, lag_window, nf_action):
     """
     Execute one step of the GP simulator: predict next laterality given current state and action.
-    
-    ⚠️  CRITICAL BUG WARNING:
-    -------------------------
-    This function is called with lag_window that may contain artificial seed values
-    at the start of simulation (when history < LAG_DEPTH). The GP model was trained
-    on REAL historical data, not artificial seeds, creating a train-test mismatch.
-    
-    For example: if LAG_DEPTH=5 and we're at step 0, lag_window = [0,0,0,0,0]
-    But the GP never saw [0,0,0,0,0,action] during training - it saw realistic
-    sequences like [-0.2, 0.1, -0.15, 0.05, -0.1, action].
-    
-    This causes unrealistic predictions in early steps, affecting slope calculations.
-    
-    FIX NEEDED: Initialize lag_window with real historical data from training set
-    instead of zeros/seed values. See GPsimV1.py for detailed fix implementation.
-    
-    PARAMETERS:
-    -----------
-    sim_data : dict
-        Simulator dictionary containing:
-        - 'gp': GP regressor model
-        - 'X_scaler': Feature scaler (or None)
-        - 'y_scaler': Target scaler (or None)
-    lag_window : deque
-        Window of past LAG_DEPTH laterality values
-        ⚠️ May contain artificial seed values at simulation start
-    nf_action : float
-        Neurofeedback action value to apply
-    
-    RETURNS:
-    --------
-    pred : float
-        Predicted next laterality value (clipped to [-1, 1])
-    std : float
-        Predictive uncertainty from GP
-    
     PROCESS:
     --------
     1. Construct feature vector: [lag_1, lag_2, ..., lag_N, nf_action]
@@ -623,90 +602,21 @@ def compute_laterality_slope(block_avgs):
     return float(slope)
 
 
-def run_episode(sim_data, bandit=None, use_mirror=False, seed_lat=0.0,
+def run_episode(sim_data, bandit=None, use_mirror=False,
                 volatility_weight=2.0):
-    """
-    Run a complete simulation episode: N_BLOCKS × BLOCK_STEPS trials.
-    
-    ⚠️  BLOCK INITIALIZATION BUG LOCATION:
-    --------------------------------------
-    Line: lag_window = deque([seed_lat] * LAG_DEPTH, maxlen=LAG_DEPTH)
-    
-    PROBLEM: The lag_window is initialized with LAG_DEPTH copies of seed_lat (default 0).
-    This means the first several steps use artificial [0,0,0,0,0] as context instead of
-    realistic historical values. The GP simulator was trained on REAL sequences, so
-    this creates a distributional shift that causes unrealistic early predictions.
-    
-    IMPACT ON TRAINING/TESTING/OUTPUT:
-    ----------------------------------
-    1. TRAINING PHASE: Bandit learns from potentially unrealistic early trajectories
-       → May develop suboptimal policy if early steps dominate learning
-    2. TESTING PHASE: Same bug affects both bandit and mirror equally, BUT
-       the absolute performance metrics (slope values) will be inaccurate
-    3. OUTPUT: Reported slopes may be lower than they would be with proper initialization
-       → Underestimates true bandit performance potential
-    
-    WHY THIS MATTERS FOR THE BUG:
-    ------------------------------
-    The block should initialize with PRE-SAVED VALUES from the training data to keep
-    the simulation realistic. For example, use the first LAG_DEPTH values from a
-    representative baseline session instead of zeros.
-    
-    HOW TO FIX:
-    -----------
-    Option 1: Pass initial_history parameter with real values
-    Option 2: Load from saved baseline data file
-    Option 3: Use warm-up period with random actions to build realistic history
-    
-    See GPsimV1.py lines ~481-527 for full bug analysis and get_vectors_lagged.py
-    lines ~99-126 for how the fix was implemented in data preprocessing.
-    
-    PARAMETERS:
-    -----------
-    sim_data : dict
-        Patient simulator data (GP model + scalers)
-    bandit : RFFThompsonBandit, optional
-        Bandit controller for action selection
-        If None, must use use_mirror=True
-    use_mirror : bool, default=False
-        If True, use mirror feedback baseline (action = current laterality)
-        If False, use bandit for action selection
-    seed_lat : float, default=0.0
-        ⚠️ BUG: Used to artificially initialize lag_window
-        Should be replaced with real historical data
-    volatility_weight : float, default=2.0
-        Weight for negative changes in reward computation
-    
-    RETURNS:
-    --------
-    trajectory : ndarray of shape (N_BLOCKS * BLOCK_STEPS,)
-        Full laterality time series for the episode
-    block_avgs : ndarray of shape (N_BLOCKS,)
-        Average laterality per block (for slope calculation)
-    
-    EPISODE STRUCTURE:
-    ------------------
-    Block 0: Steps 0-78    (trials 1-79)
-    Block 1: Steps 79-157  (trials 80-158)
-    ...
-    Block 9: Steps 711-789 (trials 712-790)
-    """
-    # ⚠️ BUG LOCATION: Artificial initialization with seed_lat
-    # This creates unrealistic starting conditions
-    lag_window = deque([seed_lat] * LAG_DEPTH, maxlen=LAG_DEPTH)
-    current_lat = seed_lat
-    
+    """Run one simulation episode using cached rest-seeded history."""
     # Storage for results
     trajectory = []   # Full time series
     block_avgs = []   # Block-level averages
     prev_action = 0.0 # Track previous action (for potential use in reward)
 
     for block in range(N_BLOCKS):
+        lag_window = deque(initial_lag_window(sim_data), maxlen=LAG_DEPTH)
+        current_lat = lag_window[0]
         block_lats = []  # Laterality values for current block
         
         for step in range(BLOCK_STEPS):
             # Context = recent history of laterality values
-            # ⚠️ First few steps will have artificial values from initialization bug
             context = np.array(list(lag_window), dtype=np.float32)
 
             # Select action: either mirror feedback or bandit
@@ -719,8 +629,6 @@ def run_episode(sim_data, bandit=None, use_mirror=False, seed_lat=0.0,
                 nf_action = bandit.select_action(context)
 
             # Query simulator for next laterality given current state and action
-            # ⚠️ This is where the initialization bug manifests:
-            # simulator_step receives lag_window with artificial values
             next_lat, _ = simulator_step(sim_data, lag_window, nf_action)
 
             # Update bandit if not using mirror feedback
@@ -745,79 +653,7 @@ def run_episode(sim_data, bandit=None, use_mirror=False, seed_lat=0.0,
 # ═══════════════════════════ LEAVE-ONE-OUT CROSS-VALIDATION ═══════════════
 
 def run_loocv_with_params(simulators, params):
-    """
-    Perform Leave-One-Out Cross-Validation (LOOCV) with given hyperparameters.
-    
-    PURPOSE:
-    --------
-    Evaluates how well a specific set of hyperparameters generalizes across patients.
-    For each patient (test subject), trains on all other patients and tests on the
-    held-out patient. This provides an unbiased estimate of out-of-distribution
-    performance (critical for clinical applications).
-    
-    ⚠️  BUG PROPAGATION IN LOOCV:
-    -----------------------------
-    The block initialization bug affects LOOCV in two ways:
-    
-    1. TRAINING PHASE: When training the bandit on "train_subjects", each episode
-       starts with artificial [0,0,0,0,0] lag_window. The bandit learns a policy
-       that may be suboptimal because early trajectories are unrealistic.
-       
-       Impact: Bandit may not learn optimal responses to realistic initial states.
-    
-    2. EVALUATION PHASE: When testing on "test_subject", the same bug causes
-       unrealistic early predictions from the GP simulator. Both bandit and mirror
-       baseline are affected equally, so relative comparison is valid BUT absolute
-       performance metrics (slope values) are inaccurate.
-       
-       Impact: Reported slopes don't reflect true clinical potential.
-    
-    HOW THIS AFFECTS OPTIMIZATION:
-    ------------------------------
-    Optuna is optimizing hyperparameters based on buggy evaluations. While the
-    RELATIVE ranking of hyperparameters may still be valid (since all trials
-    have the same bug), the ABSOLUTE performance levels are underestimated.
-    
-    After fixing the initialization bug, you should re-run optimization because:
-    - Different hyperparameters may become optimal with realistic initialization
-    - Exploration parameters (train_exploration, eval_exploration) especially
-      may need retuning since early exploration behavior will change
-    
-    LOOCV ALGORITHM:
-    ----------------
-    For each patient P in [xp101, ..., xp110]:
-        1. Hold out P as test subject
-        2. Initialize fresh bandit with given hyperparameters
-        3. Train bandit on episodes from all other 9 patients
-        4. Switch to evaluation mode (lower exploration)
-        5. Run test episode on P with bandit → get slope_bandit
-        6. Run test episode on P with mirror → get slope_mirror
-        7. Compute improvement metric: 0.7*(slope_diff) + 0.3*(vol_diff)
-        8. Store improvement score
-    
-    Finally: Return trimmed mean × win rate as final score
-    
-    PARAMETERS:
-    -----------
-    simulators : dict
-        Dictionary of all patient GP simulators
-    params : dict
-        Hyperparameters to evaluate:
-        - 'lengthscale': RQ kernel lengthscale
-        - 'noise_var': Observation noise variance
-        - 'train_exploration': Exploration scale during training
-        - 'eval_exploration': Exploration scale during evaluation
-        - 'volatility_weight': Weight for negative rewards
-        - 'train_repeats': Number of training episodes per patient
-    
-    RETURNS:
-    --------
-    combined_score : float
-        Final optimization score (trimmed_mean × win_rate)
-        Higher is better (negated in objective for minimization)
-    std_dev : float
-        Standard deviation of improvement scores across folds
-    """
+    """Perform Leave-One-Out Cross-Validation (LOOCV) with given hyperparameters."""
     subject_list = list(simulators.keys())
     slope_improvements = []
 
@@ -838,7 +674,6 @@ def run_loocv_with_params(simulators, params):
         )
 
         # TRAINING PHASE: Run episodes on all training subjects
-        # ⚠️ Bug note: Each episode starts with artificial lag_window
         for train_subj in train_subjects:
             for _ in range(params['train_repeats']):
                 # Run full episode, updating bandit after each step

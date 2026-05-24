@@ -127,6 +127,21 @@ def load_patient_data(patient_id):
     return X_clean, y_clean
 
 
+def load_patient_seed_windows(patient_id):
+    """Load cached block-start lag windows generated with the training vectors."""
+    seed_file = os.path.join(BASE_PATH, f"{patient_id}_rest_seed_windows.npy")
+    if os.path.exists(seed_file):
+        seeds = np.load(seed_file).astype(np.float32)
+    else:
+        x_file = os.path.join(BASE_PATH, f"{patient_id}_X_vectors.npy")
+        if not os.path.exists(x_file):
+            return None
+        seeds = np.load(x_file)[::79, :5].astype(np.float32)
+    if seeds.ndim == 2:
+        seeds = seeds[np.isfinite(seeds).all(axis=1)]
+    return seeds if seeds.ndim == 2 and seeds.shape[1] == 5 else None
+
+
 def load_multiple_patients(patient_ids, max_patients=None):
     """
     Load and combine data from multiple patients into single dataset.
@@ -520,7 +535,8 @@ def run_single_patient_mode(patient_id):
     plot_results(y_test, y_pred, y_std, 
                 title=f"Personalized GP for {patient_id} ({KERNEL_TYPE.upper()}, R²={r2:.3f})")
     
-    return gp, X_scaler, y_scaler, mse, mae, r2
+    seed_windows = load_patient_seed_windows(patient_id)
+    return gp, X_scaler, y_scaler, mse, mae, r2, seed_windows
 
 def run_global_all_patients_mode():
     """Train a single GP on all patients"""
@@ -569,7 +585,7 @@ def main():
             
         elif RUN_MODE == "single_patient":
             # Train on a single patient
-            gp, X_scaler, y_scaler, mse, mae, r2 = run_single_patient_mode(TARGET_PATIENT)
+            gp, X_scaler, y_scaler, mse, mae, r2, seed_windows = run_single_patient_mode(TARGET_PATIENT)
             patient_count = 1
             
         elif RUN_MODE == "global_all_patients":
@@ -580,7 +596,7 @@ def main():
         elif RUN_MODE == "all_patients_individual":
             for patient_id in SUBJECTS:
                 TARGET_PATIENT = patient_id
-                gp, X_scaler, y_scaler, mse, mae, r2 = run_single_patient_mode(patient_id)
+                gp, X_scaler, y_scaler, mse, mae, r2, seed_windows = run_single_patient_mode(patient_id)
                 patient_count = 1
                 #import joblib
                 #model_dir = r"C:\Users\bhara\OneDrive\Desktop\gp_patient_simulators_full"
@@ -589,6 +605,7 @@ def main():
                     'gp': gp, 'X_scaler': X_scaler, 'y_scaler': y_scaler,
                     'kernel_type': KERNEL_TYPE, 'run_mode': RUN_MODE,
                     'patient_count': patient_count,
+                    'rest_seed_windows': seed_windows,
                     'test_performance': {'mse': mse, 'mae': mae, 'r2': r2}
                 }
                 #model_file = os.path.join(model_dir, f"gp_simulator_{patient_id}_{KERNEL_TYPE}.joblib")
@@ -613,6 +630,7 @@ def main():
             'kernel_type': KERNEL_TYPE,
             'run_mode': RUN_MODE,
             'patient_count': patient_count,
+            'rest_seed_windows': seed_windows if 'seed_windows' in locals() else None,
             'test_performance': {'mse': mse, 'mae': mae, 'r2': r2}
         }
         

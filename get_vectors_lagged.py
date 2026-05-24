@@ -93,117 +93,43 @@ def extract_rest_and_task_data(signal):
 
 
 def create_corrected_feature_vectors(full_laterality, full_nf):
-    """
-    Create training data with CORRECT causal structure.
-    
-    CRITICAL FIX - BLOCK INITIALIZATION BUG:
-    ─────────────────────────────────────────────────────────────────────────────
-    BUG LOCATION: Lines 83-106 (feature vector construction loop)
-    
-    ORIGINAL PROBLEM (in earlier versions):
-    - When starting a new block, there was no history of previous laterality values
-    - Old code used ZERO-PADDING: filled missing lags with zeros
-    - This is UNREALISTIC because patients don't start from zero brain activity
-    
-    WHY ZERO-PADDING IS A BUG:
-    1. Biologically implausible: Brain states don't reset to zero between blocks
-    2. Prediction distortion: GP model trained on zeros will make poor early predictions
-    3. Simulation artifacts: Creates unrealistic trajectory jumps at block starts
-    4. Training/simulation mismatch: Model sees zeros during training but real 
-       values during deployment
-    
-    THE FIX (implemented in this code):
-    - Concatenate rest period + task period into continuous sequence (line 79)
-    - Use actual rest-period laterality values to seed the lags (lines 85-96)
-    - First task point uses: [lat(t), lat(t-1), ..., lat(t-4)] where t-1 to t-4 
-      come from the END of the rest period
-    - This provides realistic initial conditions based on actual patient state
-    
-    IMPACT:
-    - Early predictions in each block are now accurate and realistic
-    - Simulation trajectories smoothly transition from rest to task
-    - Model learns from genuine physiological patterns, not artificial zeros
-    ─────────────────────────────────────────────────────────────────────────────
-    
-    Feature structure for each time step t:
-        X[t] = [lat(t), lat(t-1), lat(t-2), lat(t-3), lat(t-4), NF(t)]
-        y[t] = lat(t+1)
-    
-    where:
-        lat(t) = laterality index at current time
-        lat(t-k) = laterality k steps ago (lag features)
-        NF(t) = neurofeedback action at current time
-        lat(t+1) = target we want to predict (one step ahead)
-    
-    Parameters:
-        full_laterality: Complete laterality time series (rest + task)
-        full_nf: Complete neurofeedback time series
-        
-    Returns:
-        X_vectors: Feature matrix (N_samples × 6)
-        y_targets: Target vector (N_samples,)
-    """
+    """Create causal training samples and cache block-start lag windows."""
     # Get rest and task data separately for both laterality and NF signals
     rest_lat_blocks, task_lat_blocks = extract_rest_and_task_data(full_laterality)
-    rest_nf_blocks, task_nf_blocks = extract_rest_and_task_data(full_nf)
+    _, task_nf_blocks = extract_rest_and_task_data(full_nf)
     
     all_X = []
     all_y = []
+    rest_seed_windows = []
     
     for block_idx in range(N_BLOCKS):
         # Extract data for this specific block
         rest_lat = rest_lat_blocks[block_idx]  # shape: (80,) - rest period
         task_lat = task_lat_blocks[block_idx]  # shape: (80,) - task period
         task_nf = task_nf_blocks[block_idx]    # shape: (80,) - NF during task
-        
-        # CRITICAL FOR REALISTIC INITIALIZATION:
-        # Concatenate rest + task to create continuous timeline
-        # This allows us to use real rest-period values as initial lags
-        # Shape: (160,) = 80 rest samples + 80 task samples
         block_sequence = np.concatenate([rest_lat, task_lat])
-        
-        # FEATURE VECTOR CONSTRUCTION LOOP
-        # We iterate through task points, creating one sample per time step
-        # Stop at len(task_lat) - 1 because we need lat(t+1) as target
-        for task_idx in range(len(task_lat) - 1):  # Indices 0 to 78 (79 samples)
-            
-            # Calculate position in the concatenated sequence
-            # Current index = 80 (rest length) + task_idx
-            # Example: task_idx=0 → current_idx=80 (first task point)
-            current_idx = len(rest_lat) + task_idx  # Index of lat(t)
-            next_idx = current_idx + 1              # Index of lat(t+1) - OUR TARGET
-            
-            # TARGET: The laterality value we want to predict (one step ahead)
+        for task_idx in range(len(task_lat) - 1):
+            current_idx = len(rest_lat) + task_idx
+            next_idx = current_idx + 1
             target_lat = block_sequence[next_idx]
-            
-            # COLLECT LAG FEATURES: lat(t), lat(t-1), lat(t-2), lat(t-3), lat(t-4)
             lag_features = []
-            for lag_offset in range(LAG_DEPTH):  # offset = 0, 1, 2, 3, 4
+            for lag_offset in range(LAG_DEPTH):
                 lag_idx = current_idx - lag_offset
-                # When lag_offset=0: lag_idx=current_idx → lat(t)
-                # When lag_offset=1: lag_idx=current_idx-1 → lat(t-1)
-                # ...
-                # When lag_offset=4: lag_idx=current_idx-4 → lat(t-4)
-                # 
-                # KEY POINT: For early task points (e.g., task_idx=0),
-                # lag_idx will be < 80, meaning we're pulling values from REST period
-                # This is the FIX that prevents zero-padding!
                 lag_val = block_sequence[lag_idx]
                 lag_features.append(lag_val)
-            
-            # Add current neurofeedback action: NF(t)
-            # This is the "intervention" or "treatment" applied at time t
+
+            if task_idx == 0:
+                rest_seed_windows.append(lag_features.copy())
             current_nf = task_nf[task_idx]
             lag_features.append(current_nf)
-            
-            # Final feature vector structure (6 elements):
-            # [lat(t), lat(t-1), lat(t-2), lat(t-3), lat(t-4), NF(t)]
-            feature_vector = lag_features
-            
-            all_X.append(feature_vector)
+            all_X.append(lag_features)
             all_y.append(target_lat)
     
-    return np.array(all_X, dtype=np.float32), np.array(all_y, dtype=np.float32)
+    return (
+        np.array(all_X, dtype=np.float32),
+        np.array(all_y, dtype=np.float32),
+        np.array(rest_seed_windows, dtype=np.float32),
+    )
 
 
 # =============================================================================
@@ -251,10 +177,11 @@ for subj in SUBJECTS:
             
             # Generate feature vectors using the corrected function
             # This implements the fix for the block initialization bug
-            X_vectors, y_targets = create_corrected_feature_vectors(laterality_full, nf_full)
+            X_vectors, y_targets, rest_seed_windows = create_corrected_feature_vectors(laterality_full, nf_full)
             
             print(f"  Feature vectors shape (X): {X_vectors.shape}")
             print(f"  Target shape (y): {y_targets.shape}")
+            print(f"  Rest seed windows shape: {rest_seed_windows.shape}")
             print(f"  Columns: [lat(t), lat(t-1), ..., lat(t-{LAG_DEPTH-1}), NF(t)]")
             print(f"  Target: lat(t+1)")
             
@@ -273,9 +200,11 @@ for subj in SUBJECTS:
             # Save individual subject files
             subject_file_X = os.path.join(OUTPUT_DIR, f"{subj}_X_vectors.npy")
             subject_file_y = os.path.join(OUTPUT_DIR, f"{subj}_y_targets.npy")
+            subject_file_seed = os.path.join(OUTPUT_DIR, f"{subj}_rest_seed_windows.npy")
             
             np.save(subject_file_X, X_vectors)
             np.save(subject_file_y, y_targets)
+            np.save(subject_file_seed, rest_seed_windows)
             
             print(f"  ✅ Saved: {subject_file_X}")
             print(f"  ✅ Saved: {subject_file_y}")
@@ -296,10 +225,12 @@ print("CREATING COMBINED DATASET")
 
 all_X = []
 all_y = []
+all_seed_windows = []
 
 for subj in SUBJECTS:
     subject_file_X = os.path.join(OUTPUT_DIR, f"{subj}_X_vectors.npy")
     subject_file_y = os.path.join(OUTPUT_DIR, f"{subj}_y_targets.npy")
+    subject_file_seed = os.path.join(OUTPUT_DIR, f"{subj}_rest_seed_windows.npy")
     
     if os.path.exists(subject_file_X) and os.path.exists(subject_file_y):
         try:
@@ -307,6 +238,8 @@ for subj in SUBJECTS:
             y_targets = np.load(subject_file_y)
             all_X.append(X_vectors)
             all_y.append(y_targets)
+            if os.path.exists(subject_file_seed):
+                all_seed_windows.append(np.load(subject_file_seed))
             print(f"  Loaded {subj}: X={X_vectors.shape}, y={y_targets.shape}")
         except Exception as e:
             print(f"  Error loading {subject_file_X}: {e}")
@@ -319,9 +252,12 @@ if all_X and all_y:
     # Save combined dataset
     combined_file_X = os.path.join(OUTPUT_DIR, "all_subjects_X_vectors.npy")
     combined_file_y = os.path.join(OUTPUT_DIR, "all_subjects_y_targets.npy")
+    combined_file_seed = os.path.join(OUTPUT_DIR, "all_subjects_rest_seed_windows.npy")
     
     np.save(combined_file_X, all_X_combined)
     np.save(combined_file_y, all_y_combined)
+    if all_seed_windows:
+        np.save(combined_file_seed, np.vstack(all_seed_windows))
     
     print(f"✅ Combined dataset:")
     print(f"   X shape: {all_X_combined.shape}")
