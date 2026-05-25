@@ -43,6 +43,8 @@ Output: Console summary + matplotlib plots showing Bandit vs Mirror comparison
 ================================================================================
 """
 
+import os
+
 import numpy as np
 from rff_bandit import RFFThompsonBandit
 from simulation_core import (
@@ -51,6 +53,7 @@ from simulation_core import (
     load_simulators,
     run_episode,
 )
+from support_constraints import SupportConfig, build_support_stats
 
 # ═══════════════════════════ CONFIG ═══════════════════════════
 
@@ -91,6 +94,14 @@ N_TRAIN_EPISODES    = 2             # Number of training episodes per patient in
 # Running multiple seeds ensures results aren't due to random chance
 EVAL_SEEDS = [42, 0, 1]
 
+# Diagnostic preserves old action selection/reward and only measures OOD risk.
+# Soft is the main method: full action grid, safe reward penalties.
+# Hard is a conservative stress test; collapse toward mirror can indicate narrow
+# logged behavior-policy action support.
+RUN_SUPPORT_MODES = ["diagnostic", "soft", "hard"]
+SUPPORT_CONFIGS = {mode: SupportConfig(mode=mode) for mode in RUN_SUPPORT_MODES}
+DEFAULT_SUPPORT_CONFIG = SUPPORT_CONFIGS["soft"]
+
 def load_all_simulators():
     return load_simulators(
         SUBJECTS, SIMULATOR_DIR, SIM_KERNEL_TYPE, TRAINING_VECTOR_DIR,
@@ -98,54 +109,63 @@ def load_all_simulators():
     )
 
 
-def run_loocv(simulators):
+def load_support_stats_for_subject(subject):
+    x_path = os.path.join(TRAINING_VECTOR_DIR, f"{subject}_X_vectors.npy")
+    y_path = os.path.join(TRAINING_VECTOR_DIR, f"{subject}_y_targets.npy")
+    if not os.path.exists(x_path) or not os.path.exists(y_path):
+        print(f"  WARNING: Missing support vectors for {subject}; OOD diagnostics disabled.")
+        return None
+
+    try:
+        X = np.load(x_path)
+        y = np.load(y_path)
+        return build_support_stats(X, y, lag_depth=LAG_DEPTH, config=DEFAULT_SUPPORT_CONFIG)
+    except Exception as exc:
+        print(f"  WARNING: Could not build support stats for {subject}: {exc}")
+        return None
+
+
+def fmt_metric(value, width=10, precision=4):
+    if value is None or not np.isfinite(value):
+        return f"{'n/a':>{width}}"
+    return f"{value:>{width}.{precision}f}"
+
+
+def print_method_table(subject, method_rows):
+    print(f"\n  Method diagnostics for {subject}")
+    print("  method       slope       vol    mean_lat   mean_ood  pct_viol  pct_sat  clip_pre clip_post  max_jump valid_n  width")
+    for row in method_rows:
+        diag = row.get("diagnostics_summary") or {}
+        print(
+            f"  {row['method']:<10}"
+            f"{fmt_metric(row['slope'], 10, 5)}"
+            f"{fmt_metric(row['volatility'], 10, 4)}"
+            f"{fmt_metric(row['mean_lat'], 10, 4)}"
+            f"{fmt_metric(diag.get('mean_ood_score'), 10, 4)}"
+            f"{fmt_metric(diag.get('pct_action_support_violation'), 10, 3)}"
+            f"{fmt_metric(diag.get('pct_saturated'), 9, 3)}"
+            f"{fmt_metric(diag.get('pct_clipped_before_noise'), 10, 3)}"
+            f"{fmt_metric(diag.get('pct_clipped_after_noise'), 10, 3)}"
+            f"{fmt_metric(diag.get('max_jump'), 10, 4)}"
+            f"{fmt_metric(diag.get('mean_num_valid_actions'), 8, 1)}"
+            f"{fmt_metric(diag.get('mean_local_support_width'), 8, 3)}"
+        )
+
+
+def run_loocv(simulators, support_stats_by_subject):
     """Execute Leave-One-Out Cross-Validation (LOOCV) evaluation."""
-    all_results  = []
+    all_results = []
     subject_list = list(simulators.keys())
 
     for i, test_subject in enumerate(subject_list):
         print(f"\n{'='*60}")
-        print(f"Fold {i+1}/{len(subject_list)}  —  held-out: {test_subject}")
+        print(f"Fold {i+1}/{len(subject_list)}  -  held-out: {test_subject}")
         print(f"{'='*60}")
 
         train_subjects = [s for s in subject_list if s != test_subject]
-        test_sim       = simulators[test_subject]
+        test_sim = simulators[test_subject]
+        test_support = support_stats_by_subject.get(test_subject)
 
-        # Initialize bandit with training exploration level (higher = more exploration)
-        bandit = RFFThompsonBandit(
-            n_features=N_RFF_FEATURES, kernel_type=BANDIT_KERNEL,
-            prior_var=PRIOR_VAR, noise_var=NOISE_VAR,
-            exploration_scale=TRAIN_EXPLORATION,
-            action_low=ACTION_LOW, action_high=ACTION_HIGH, action_bins=ACTION_BINS
-        )
-
-        # Train on all other patients
-        for train_subj in train_subjects:
-            print(f"  Training on {train_subj}...")
-            for _ in range(N_TRAIN_EPISODES):
-                run_episode(
-                    simulators[train_subj],
-                    bandit=bandit,
-                    n_blocks=N_BLOCKS,
-                    block_steps=BLOCK_STEPS,
-                    lag_depth=LAG_DEPTH,
-                    volatility_weight=VOLATILITY_WEIGHT,
-                )
-
-        # Switch to evaluation mode (lower exploration = more exploitation)
-        print(f"  Evaluating on {test_subject}...")
-        bandit.exploration_scale = EVAL_EXPLORATION
-
-        # Test on held-out patient with both methods
-        traj_bandit, blocks_bandit, actions_bandit = run_episode(
-            test_sim,
-            bandit=bandit,
-            n_blocks=N_BLOCKS,
-            block_steps=BLOCK_STEPS,
-            lag_depth=LAG_DEPTH,
-            volatility_weight=VOLATILITY_WEIGHT,
-            return_actions=True,
-        )
         traj_mirror, blocks_mirror, actions_mirror = run_episode(
             test_sim,
             use_mirror=True,
@@ -155,32 +175,100 @@ def run_loocv(simulators):
             volatility_weight=VOLATILITY_WEIGHT,
             return_actions=True,
         )
-
-        # Compute evaluation metrics
-        slope_b = compute_laterality_slope(blocks_bandit)
         slope_m = compute_laterality_slope(blocks_mirror)
-        vol_b   = compute_downward_volatility(traj_bandit)
-        vol_m   = compute_downward_volatility(traj_mirror)
+        vol_m = compute_downward_volatility(traj_mirror)
+        methods = {
+            "mirror": {
+                "method": "mirror",
+                "slope": slope_m,
+                "volatility": vol_m,
+                "mean_lat": float(np.mean(traj_mirror)),
+                "trajectory": traj_mirror,
+                "blocks": blocks_mirror,
+                "actions": actions_mirror,
+                "diagnostics_summary": {},
+            }
+        }
+        table_rows = [methods["mirror"]]
 
-        # Package results
+        for mode in RUN_SUPPORT_MODES:
+            support_config = SUPPORT_CONFIGS[mode]
+            bandit = RFFThompsonBandit(
+                n_features=N_RFF_FEATURES,
+                kernel_type=BANDIT_KERNEL,
+                prior_var=PRIOR_VAR,
+                noise_var=NOISE_VAR,
+                exploration_scale=TRAIN_EXPLORATION,
+                action_low=ACTION_LOW,
+                action_high=ACTION_HIGH,
+                action_bins=ACTION_BINS,
+            )
+
+            for train_subj in train_subjects:
+                print(f"  Training {mode} on {train_subj}...")
+                for _ in range(N_TRAIN_EPISODES):
+                    run_episode(
+                        simulators[train_subj],
+                        bandit=bandit,
+                        n_blocks=N_BLOCKS,
+                        block_steps=BLOCK_STEPS,
+                        lag_depth=LAG_DEPTH,
+                        volatility_weight=VOLATILITY_WEIGHT,
+                        support_stats=support_stats_by_subject.get(train_subj),
+                        support_config=support_config,
+                    )
+
+            print(f"  Evaluating {mode} on {test_subject}...")
+            bandit.exploration_scale = EVAL_EXPLORATION
+            traj, blocks, actions, diagnostics = run_episode(
+                test_sim,
+                bandit=bandit,
+                n_blocks=N_BLOCKS,
+                block_steps=BLOCK_STEPS,
+                lag_depth=LAG_DEPTH,
+                volatility_weight=VOLATILITY_WEIGHT,
+                return_actions=True,
+                support_stats=test_support,
+                support_config=support_config,
+                return_diagnostics=True,
+            )
+
+            row = {
+                "method": mode,
+                "slope": compute_laterality_slope(blocks),
+                "volatility": compute_downward_volatility(traj),
+                "mean_lat": float(np.mean(traj)),
+                "trajectory": traj,
+                "blocks": blocks,
+                "actions": actions,
+                "diagnostics": diagnostics,
+                "diagnostics_summary": diagnostics["summary"],
+            }
+            methods[mode] = row
+            table_rows.append(row)
+
+        print_method_table(test_subject, table_rows)
+        soft = methods["soft"]
+
         result = {
-            'subject':           test_subject,
-            'slope_bandit':      slope_b,
-            'slope_mirror':      slope_m,
-            'volatility_bandit': vol_b,
-            'volatility_mirror': vol_m,
-            'mean_lat_bandit':   float(np.mean(traj_bandit)),
-            'mean_lat_mirror':   float(np.mean(traj_mirror)),
-            'traj_bandit':       traj_bandit,
-            'traj_mirror':       traj_mirror,
-            'blocks_bandit':     blocks_bandit,
-            'blocks_mirror':     blocks_mirror,
-            'actions_bandit':    actions_bandit,
-            'actions_mirror':    actions_mirror,
+            "subject": test_subject,
+            "methods": methods,
+            "slope_bandit": soft["slope"],
+            "slope_mirror": slope_m,
+            "volatility_bandit": soft["volatility"],
+            "volatility_mirror": vol_m,
+            "mean_lat_bandit": soft["mean_lat"],
+            "mean_lat_mirror": methods["mirror"]["mean_lat"],
+            "traj_bandit": soft["trajectory"],
+            "traj_mirror": traj_mirror,
+            "blocks_bandit": soft["blocks"],
+            "blocks_mirror": blocks_mirror,
+            "actions_bandit": soft["actions"],
+            "actions_mirror": actions_mirror,
         }
         all_results.append(result)
-        print(f"  Bandit  → slope: {slope_b:+.5f}   volatility: {vol_b:.5f}")
-        print(f"  Mirror  → slope: {slope_m:+.5f}   volatility: {vol_m:.5f}")
+        print(f"  Soft    -> slope: {soft['slope']:+.5f}   volatility: {soft['volatility']:.5f}")
+        print(f"  Mirror  -> slope: {slope_m:+.5f}   volatility: {vol_m:.5f}")
 
     return all_results
 
@@ -406,6 +494,13 @@ def main():
     print(f"Noise var           : {NOISE_VAR}   Volatility weight: {VOLATILITY_WEIGHT}")
     print(f"Train episodes/pat  : {N_TRAIN_EPISODES}")
     print(f"Seeds               : {EVAL_SEEDS}")
+    print(f"Support modes       : {RUN_SUPPORT_MODES} (soft is the primary method)")
+
+    print("\nBuilding local support statistics...")
+    support_stats_by_subject = {
+        subject: load_support_stats_for_subject(subject)
+        for subject in simulators.keys()
+    }
 
     seed_summaries = []
 
@@ -418,7 +513,7 @@ def main():
         print(f"  SEED {seed}")
         print(f"{'━'*70}")
         np.random.seed(seed)
-        results = run_loocv(simulators)
+        results = run_loocv(simulators, support_stats_by_subject)
         summary = get_seed_summary(results, seed)
         seed_summaries.append(summary)
         print(f"\n  Generating graphs for seed {seed}...")

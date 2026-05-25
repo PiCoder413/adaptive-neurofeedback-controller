@@ -48,16 +48,23 @@ class RFFThompsonBandit:
     def _phi_batch(self, Z):
         return np.sqrt(2 / self.n_features) * np.cos(Z @ self.W.T + self.b)
 
-    def select_action(self, context):
+    def select_action(self, context, candidate_actions=None):
         if self.W is None:
             self._initialize(len(context))
 
-        Z = np.column_stack([np.tile(context, (len(self.actions), 1)), self.actions])
+        if candidate_actions is None:
+            actions = self.actions
+        else:
+            actions = np.asarray(candidate_actions, dtype=float)
+            if len(actions) == 0:
+                actions = self.actions
+
+        Z = np.column_stack([np.tile(context, (len(actions), 1)), actions])
         Phi = self._phi_batch(Z)
         cov = self.exploration_scale * self.Sigma + 1e-9 * np.eye(self.n_features)
         L = np.linalg.cholesky(cov)
         w_tilde = self.mu + L @ np.random.randn(self.n_features)
-        return self.actions[np.argmax(Phi @ w_tilde)]
+        return actions[np.argmax(Phi @ w_tilde)]
 
     def update(self, context, action, reward):
         if self.W is None:
