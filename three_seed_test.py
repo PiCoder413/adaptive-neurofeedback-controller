@@ -43,7 +43,11 @@ Output: Console summary + matplotlib plots showing Bandit vs Mirror comparison
 ================================================================================
 """
 
+import csv
+import json
 import os
+from datetime import datetime
+from pathlib import Path
 
 import numpy as np
 from rff_bandit import RFFThompsonBandit
@@ -94,6 +98,9 @@ N_TRAIN_EPISODES    = 2             # Number of training episodes per patient in
 # Running multiple seeds ensures results aren't due to random chance
 EVAL_SEEDS = [42, 0, 1]
 
+OUTPUT_ROOT = Path.home() / "Desktop" / "adaptive_neurofeedback_three_seed_outputs"
+SHOW_PLOTS = True
+
 # Diagnostic preserves old action selection/reward and only measures OOD risk.
 # Soft is the main method: full action grid, safe reward penalties.
 # Hard is a conservative stress test; collapse toward mirror can indicate narrow
@@ -101,6 +108,20 @@ EVAL_SEEDS = [42, 0, 1]
 RUN_SUPPORT_MODES = ["diagnostic", "soft", "hard"]
 SUPPORT_CONFIGS = {mode: SupportConfig(mode=mode) for mode in RUN_SUPPORT_MODES}
 DEFAULT_SUPPORT_CONFIG = SUPPORT_CONFIGS["soft"]
+
+
+def create_output_folder():
+    run_name = datetime.now().strftime("run_%Y%m%d_%H%M%S")
+    output_dir = OUTPUT_ROOT / run_name
+    for subdir in [
+        "summaries",
+        "tables",
+        "raw",
+        "diagnostics",
+        "figures",
+    ]:
+        (output_dir / subdir).mkdir(parents=True, exist_ok=True)
+    return output_dir
 
 def load_all_simulators():
     return load_simulators(
@@ -302,20 +323,198 @@ def get_seed_summary(results, seed):
     print(f"    Volatility wins   : {summary['vol_wins']}/10")
     print(f"    Both wins         : {summary['both_wins']}/10")
     print(f"    Mirror wins both  : {summary['neither_wins']}/10")
-    print(f"    Δ mean laterality : {summary['mean_delta_lat']:+.4f}")
-    print(f"    Mean Δ slope      : {summary['mean_delta_slope']:+.5f}")
+    print(f"    Delta mean lat    : {summary['mean_delta_lat']:+.4f}")
+    print(f"    Mean delta slope  : {summary['mean_delta_slope']:+.5f}")
     print(f"    Positive slope    : Bandit {summary['bandit_positive_slope']}/10 | Mirror {summary['mirror_positive_slope']}/10")
 
     return summary
+
+
+def json_ready(value):
+    if isinstance(value, np.ndarray):
+        return value.tolist()
+    if isinstance(value, np.generic):
+        return value.item()
+    if isinstance(value, dict):
+        return {str(k): json_ready(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [json_ready(v) for v in value]
+    return value
+
+
+def write_csv(path, rows):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = list(rows)
+    if not rows:
+        path.write_text("", encoding="utf-8")
+        return
+
+    fieldnames = []
+    for row in rows:
+        for key in row:
+            if key not in fieldnames:
+                fieldnames.append(key)
+
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def build_method_metric_rows(results, seed):
+    rows = []
+    for result in results:
+        for method_name, method in result["methods"].items():
+            row = {
+                "seed": seed,
+                "subject": result["subject"],
+                "method": method_name,
+                "slope": method.get("slope"),
+                "downward_volatility": method.get("volatility"),
+                "mean_laterality": method.get("mean_lat"),
+            }
+            row.update(method.get("diagnostics_summary") or {})
+            rows.append(row)
+    return rows
+
+
+def build_legacy_summary_rows(results, seed):
+    rows = []
+    for result in results:
+        rows.append({
+            "seed": seed,
+            "subject": result["subject"],
+            "soft_slope": result["slope_bandit"],
+            "mirror_slope": result["slope_mirror"],
+            "soft_minus_mirror_slope": result["slope_bandit"] - result["slope_mirror"],
+            "soft_downward_volatility": result["volatility_bandit"],
+            "mirror_downward_volatility": result["volatility_mirror"],
+            "soft_minus_mirror_volatility": result["volatility_bandit"] - result["volatility_mirror"],
+            "soft_mean_laterality": result["mean_lat_bandit"],
+            "mirror_mean_laterality": result["mean_lat_mirror"],
+            "soft_minus_mirror_mean_laterality": result["mean_lat_bandit"] - result["mean_lat_mirror"],
+        })
+    return rows
+
+
+def build_time_series_rows(results, seed):
+    rows = []
+    for result in results:
+        subject = result["subject"]
+        for method_name, method in result["methods"].items():
+            trajectory = np.asarray(method.get("trajectory", []), dtype=float)
+            actions = np.asarray(method.get("actions", []), dtype=float)
+            for step, lat_value in enumerate(trajectory):
+                rows.append({
+                    "seed": seed,
+                    "subject": subject,
+                    "method": method_name,
+                    "step": step,
+                    "block_index": step // BLOCK_STEPS,
+                    "laterality": lat_value,
+                    "nf_action": actions[step] if step < len(actions) else np.nan,
+                })
+    return rows
+
+
+def build_block_rows(results, seed):
+    rows = []
+    for result in results:
+        subject = result["subject"]
+        for method_name, method in result["methods"].items():
+            blocks = np.asarray(method.get("blocks", []), dtype=float)
+            for block_index, block_avg in enumerate(blocks):
+                rows.append({
+                    "seed": seed,
+                    "subject": subject,
+                    "method": method_name,
+                    "block_index": block_index,
+                    "mean_laterality": block_avg,
+                })
+    return rows
+
+
+def build_diagnostic_step_rows(results, seed):
+    rows = []
+    for result in results:
+        subject = result["subject"]
+        for method_name, method in result["methods"].items():
+            diagnostics = method.get("diagnostics") or {}
+            for step_row in diagnostics.get("steps", []):
+                row = {
+                    "seed": seed,
+                    "subject": subject,
+                    "method": method_name,
+                }
+                row.update(step_row)
+                rows.append(row)
+    return rows
+
+
+def export_seed_outputs(results, summary, seed, output_dir):
+    seed_dir = output_dir / f"seed_{seed}"
+    for subdir in ["tables", "raw", "diagnostics", "figures"]:
+        (seed_dir / subdir).mkdir(parents=True, exist_ok=True)
+
+    write_csv(seed_dir / "tables" / "method_metrics.csv", build_method_metric_rows(results, seed))
+    write_csv(seed_dir / "tables" / "soft_vs_mirror_summary.csv", build_legacy_summary_rows(results, seed))
+    write_csv(seed_dir / "raw" / "step_timeseries.csv", build_time_series_rows(results, seed))
+    write_csv(seed_dir / "raw" / "block_averages.csv", build_block_rows(results, seed))
+    write_csv(seed_dir / "diagnostics" / "diagnostic_steps.csv", build_diagnostic_step_rows(results, seed))
+
+    summary_payload = dict(summary)
+    summary_payload["results"] = results
+    with (seed_dir / "tables" / "seed_summary.json").open("w", encoding="utf-8") as handle:
+        json.dump(json_ready(summary_payload), handle, indent=2)
+
+    return seed_dir
+
+
+def export_final_outputs(seed_summaries, output_dir):
+    summary_rows = []
+    method_rows = []
+    legacy_rows = []
+    for summary in seed_summaries:
+        summary_rows.append({
+            key: value
+            for key, value in summary.items()
+            if key != "results"
+        })
+        method_rows.extend(build_method_metric_rows(summary["results"], summary["seed"]))
+        legacy_rows.extend(build_legacy_summary_rows(summary["results"], summary["seed"]))
+
+    write_csv(output_dir / "summaries" / "seed_summaries.csv", summary_rows)
+    write_csv(output_dir / "tables" / "all_method_metrics.csv", method_rows)
+    write_csv(output_dir / "tables" / "all_soft_vs_mirror_summary.csv", legacy_rows)
+
+    with (output_dir / "summaries" / "all_results.json").open("w", encoding="utf-8") as handle:
+        json.dump(json_ready(seed_summaries), handle, indent=2)
+
+    manifest = {
+        "created_at": datetime.now().isoformat(timespec="seconds"),
+        "output_dir": str(output_dir),
+        "seeds": EVAL_SEEDS,
+        "support_modes": RUN_SUPPORT_MODES,
+        "primary_method": "soft",
+        "folder_tree": {
+            "seed_<seed>/figures": "PNG plots for that seed",
+            "seed_<seed>/tables": "Per-subject and per-method metrics",
+            "seed_<seed>/raw": "Step-level trajectories/actions and block averages",
+            "seed_<seed>/diagnostics": "Step-level OOD, support, clipping, jump, and reward diagnostics",
+            "summaries": "Cross-seed aggregate summaries",
+            "tables": "All-seed combined CSV tables",
+            "figures": "Reserved for cross-seed figures",
+        },
+    }
+    with (output_dir / "README_results.json").open("w", encoding="utf-8") as handle:
+        json.dump(manifest, handle, indent=2)
 
 # ═══════════════════════════ FINAL AGGREGATE SUMMARY ═══════════════════════
 
 def print_final_summary(seed_summaries):
     print(f"\n{'='*70}")
-    print("╔══════════════════════════════════════════════════════════════════╗")
-    print("║        FINAL RESULTS — GP-TS BANDIT vs MIRROR FEEDBACK          ║")
-    print(f"║        Seeds evaluated: {EVAL_SEEDS}                          ║")
-    print("╚══════════════════════════════════════════════════════════════════╝")
+    print("FINAL RESULTS - GP-TS BANDIT vs MIRROR FEEDBACK")
+    print(f"Seeds evaluated: {EVAL_SEEDS}")
 
     slope_wins   = [s['slope_wins']         for s in seed_summaries]
     vol_wins     = [s['vol_wins']           for s in seed_summaries]
@@ -326,32 +525,32 @@ def print_final_summary(seed_summaries):
     pos_slopes_b = [s['bandit_positive_slope'] for s in seed_summaries]
     pos_slopes_m = [s['mirror_positive_slope'] for s in seed_summaries]
 
-    print(f"\n  {'METRIC':<35} {'SEED 42':>8} {'SEED 0':>8} {'SEED 1':>8} {'MEAN±STD':>14}")
+    print(f"\n  {'METRIC':<35} {'SEED 42':>8} {'SEED 0':>8} {'SEED 1':>8} {'MEAN+/-STD':>14}")
     print(f"  {'-'*78}")
     print(f"  {'Slope wins (bandit > mirror)':<35} "
           f"{slope_wins[0]:>7}/10 {slope_wins[1]:>7}/10 {slope_wins[2]:>7}/10 "
-          f"  {np.mean(slope_wins):.1f}±{np.std(slope_wins):.1f}/10")
+          f"  {np.mean(slope_wins):.1f}+/-{np.std(slope_wins):.1f}/10")
     print(f"  {'Volatility wins (bandit > mirror)':<35} "
           f"{vol_wins[0]:>7}/10 {vol_wins[1]:>7}/10 {vol_wins[2]:>7}/10 "
-          f"  {np.mean(vol_wins):.1f}±{np.std(vol_wins):.1f}/10")
+          f"  {np.mean(vol_wins):.1f}+/-{np.std(vol_wins):.1f}/10")
     print(f"  {'Both metrics wins':<35} "
           f"{both_wins[0]:>7}/10 {both_wins[1]:>7}/10 {both_wins[2]:>7}/10 "
-          f"  {np.mean(both_wins):.1f}±{np.std(both_wins):.1f}/10")
+          f"  {np.mean(both_wins):.1f}+/-{np.std(both_wins):.1f}/10")
     print(f"  {'Mirror wins both':<35} "
           f"{neither_wins[0]:>7}/10 {neither_wins[1]:>7}/10 {neither_wins[2]:>7}/10 "
-          f"  {np.mean(neither_wins):.1f}±{np.std(neither_wins):.1f}/10")
+          f"  {np.mean(neither_wins):.1f}+/-{np.std(neither_wins):.1f}/10")
     print(f"  {'Bandit positive slope':<35} "
           f"{pos_slopes_b[0]:>7}/10 {pos_slopes_b[1]:>7}/10 {pos_slopes_b[2]:>7}/10 "
-          f"  {np.mean(pos_slopes_b):.1f}±{np.std(pos_slopes_b):.1f}/10")
+          f"  {np.mean(pos_slopes_b):.1f}+/-{np.std(pos_slopes_b):.1f}/10")
     print(f"  {'Mirror positive slope':<35} "
           f"{pos_slopes_m[0]:>7}/10 {pos_slopes_m[1]:>7}/10 {pos_slopes_m[2]:>7}/10 "
-          f"  {np.mean(pos_slopes_m):.1f}±{np.std(pos_slopes_m):.1f}/10")
-    print(f"  {'Mean Δ laterality':<35} "
+          f"  {np.mean(pos_slopes_m):.1f}+/-{np.std(pos_slopes_m):.1f}/10")
+    print(f"  {'Mean delta laterality':<35} "
           f"{delta_lats[0]:>+8.3f} {delta_lats[1]:>+8.3f} {delta_lats[2]:>+8.3f} "
-          f"  {np.mean(delta_lats):+.3f}±{np.std(delta_lats):.3f}")
-    print(f"  {'Mean Δ slope':<35} "
+          f"  {np.mean(delta_lats):+.3f}+/-{np.std(delta_lats):.3f}")
+    print(f"  {'Mean delta slope':<35} "
           f"{delta_slopes[0]:>+8.4f} {delta_slopes[1]:>+8.4f} {delta_slopes[2]:>+8.4f} "
-          f"  {np.mean(delta_slopes):+.4f}±{np.std(delta_slopes):.4f}")
+          f"  {np.mean(delta_slopes):+.4f}+/-{np.std(delta_slopes):.4f}")
 
     print(f"\n{'='*70}")
     print("  ONE-LINER SUMMARY FOR ABSTRACT:")
@@ -359,13 +558,16 @@ def print_final_summary(seed_summaries):
     print(f"  The GP-TS bandit outperformed mirror feedback on laterality slope in")
     print(f"  {min(slope_wins)}-{max(slope_wins)}/10 patients and on both slope and stability in")
     print(f"  {min(both_wins)}-{max(both_wins)}/10 patients across 3 random seeds, maintaining a mean")
-    print(f"  laterality of {np.mean(delta_lats):+.3f} above mirror feedback (±{np.std(delta_lats):.3f}).")
+    print(f"  laterality of {np.mean(delta_lats):+.3f} above mirror feedback (+/-{np.std(delta_lats):.3f}).")
     print(f"{'='*70}")
 
 # ═══════════════════════════ GRAPHS ═══════════════════════════
 
-def plot_results(results, seed_label=""):
+def plot_results(results, seed_label="", output_dir=None, show_plots=SHOW_PLOTS):
     import matplotlib.pyplot as plt
+
+    figure_dir = Path(output_dir) if output_dir is not None else Path(".")
+    figure_dir.mkdir(parents=True, exist_ok=True)
 
     subjects = [r['subject'] for r in results]
     slopes_b = [r['slope_bandit']      for r in results]
@@ -393,8 +595,11 @@ def plot_results(results, seed_label=""):
     ax.set_xticks(x); ax.set_xticklabels(subjects, rotation=45, ha='right')
     ax.legend(fontsize=10); ax.grid(axis='y', alpha=0.3)
     plt.tight_layout()
-    plt.savefig(f'results_slope_comparison{seed_label}.png', dpi=150)
-    plt.show()
+    plt.savefig(figure_dir / f'results_slope_comparison{seed_label}.png', dpi=150)
+    if show_plots:
+        plt.show()
+    else:
+        plt.close(fig)
 
     # ── Figure 2: Volatility comparison ───────────────────────────────────
     fig, ax = plt.subplots(figsize=(12, 5))
@@ -406,8 +611,11 @@ def plot_results(results, seed_label=""):
     ax.set_xticks(x); ax.set_xticklabels(subjects, rotation=45, ha='right')
     ax.legend(fontsize=10); ax.grid(axis='y', alpha=0.3)
     plt.tight_layout()
-    plt.savefig(f'results_volatility_comparison{seed_label}.png', dpi=150)
-    plt.show()
+    plt.savefig(figure_dir / f'results_volatility_comparison{seed_label}.png', dpi=150)
+    if show_plots:
+        plt.show()
+    else:
+        plt.close(fig)
 
     # ── Figure 3: Delta slope ──────────────────────────────────────────────
     slope_diffs = [b - m for b, m in zip(slopes_b, slopes_m)]
@@ -422,8 +630,11 @@ def plot_results(results, seed_label=""):
     ax.set_xticks(x); ax.set_xticklabels(subjects, rotation=45, ha='right')
     ax.legend(fontsize=10); ax.grid(axis='y', alpha=0.3)
     plt.tight_layout()
-    plt.savefig(f'results_slope_delta{seed_label}.png', dpi=150)
-    plt.show()
+    plt.savefig(figure_dir / f'results_slope_delta{seed_label}.png', dpi=150)
+    if show_plots:
+        plt.show()
+    else:
+        plt.close(fig)
 
     # ── Figure 4: Full trajectories + NF actions ──────────────────────────
     ncols = 2
@@ -452,8 +663,11 @@ def plot_results(results, seed_label=""):
         axes[idx].set_visible(False)
     fig.suptitle(f'Full Trajectories + NF Actions {seed_label}', fontsize=13, y=1.01)
     plt.tight_layout()
-    plt.savefig(f'results_trajectories{seed_label}.png', dpi=150, bbox_inches='tight')
-    plt.show()
+    plt.savefig(figure_dir / f'results_trajectories{seed_label}.png', dpi=150, bbox_inches='tight')
+    if show_plots:
+        plt.show()
+    else:
+        plt.close(fig)
 
     # ── Figure 5: Block averages + trend lines ─────────────────────────────
     fig, axes = plt.subplots(nrows, ncols, figsize=(14, nrows * 3.5))
@@ -474,13 +688,19 @@ def plot_results(results, seed_label=""):
         axes[idx].set_visible(False)
     fig.suptitle(f'Block-Average Laterality + Trend Lines {seed_label}', fontsize=13, y=1.01)
     plt.tight_layout()
-    plt.savefig(f'results_block_slopes{seed_label}.png', dpi=150, bbox_inches='tight')
-    plt.show()
+    plt.savefig(figure_dir / f'results_block_slopes{seed_label}.png', dpi=150, bbox_inches='tight')
+    if show_plots:
+        plt.show()
+    else:
+        plt.close(fig)
 
 # ═══════════════════════════ MAIN ═══════════════════════════
 
 def main():
     """Run LOOCV evaluation across all configured seeds."""
+    output_dir = create_output_folder()
+    print(f"Results will be saved to: {output_dir}")
+
     print("Loading GP patient simulators...")
     simulators = load_all_simulators()
 
@@ -509,17 +729,21 @@ def main():
     print(f"{'='*70}")
 
     for seed in EVAL_SEEDS:
-        print(f"\n{'━'*70}")
+        print(f"\n{'-'*70}")
         print(f"  SEED {seed}")
-        print(f"{'━'*70}")
+        print(f"{'-'*70}")
         np.random.seed(seed)
         results = run_loocv(simulators, support_stats_by_subject)
         summary = get_seed_summary(results, seed)
         seed_summaries.append(summary)
+        seed_dir = export_seed_outputs(results, summary, seed, output_dir)
+        print(f"  Saved seed {seed} data to: {seed_dir}")
         print(f"\n  Generating graphs for seed {seed}...")
-        plot_results(results, seed_label=f"_seed{seed}")
+        plot_results(results, seed_label=f"_seed{seed}", output_dir=seed_dir / "figures")
 
     print_final_summary(seed_summaries)
+    export_final_outputs(seed_summaries, output_dir)
+    print(f"\nSaved organized results folder: {output_dir}")
 
 if __name__ == "__main__":
     main()
