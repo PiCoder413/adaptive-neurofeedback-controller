@@ -1,16 +1,25 @@
-```
 # Python
 __pycache__/
-*.pyc
+*.py[cod]
 *.pyo
 *.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
-# Logs and temp files
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Logs and temporary files
 *.log
 *.tmp
 *.swp
+*.bak
 
-# Environment
+# Local environment files
 .env
 .env.local
 *.env.*
@@ -19,7 +28,25 @@ __pycache__/
 .vscode/
 .idea/
 
-# Dependencies
-.venv/
-venv/
-```
+# Generated experiment outputs
+results/
+final_results/
+baseline_results.csv
+baseline_summary.csv
+baseline_summary.json
+adaptive_neurofeedback_*outputs/
+
+# Large/raw/generated research artifacts
+*.npy
+*.npz
+*.joblib
+*.pkl
+*.pickle
+*.mat
+*.h5
+*.hdf5
+
+# Figures and report exports generated locally
+*.png
+*.pdf
+*.svg
