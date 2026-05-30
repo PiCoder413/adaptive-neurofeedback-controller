@@ -44,8 +44,8 @@ N_BLOCKS = 10
 BLOCK_STEPS = 79
 LAG_DEPTH = 5
 
-ACTION_LOW = -0.70
-ACTION_HIGH = 0.50
+ACTION_LOW = -0.70 #bottom 5th percentile 
+ACTION_HIGH = 0.50 # top 95th percentile 
 ACTION_BINS = 50
 
 N_RFF_FEATURES = 100
