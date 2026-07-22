@@ -1,0 +1,12 @@
+Linear-TS trace audit: xp101, seed 42
+
+A. Did Off and Soft receive different update rewards? Yes; first divergence: 0.
+B. Did their posterior states diverge? Yes; first divergence: 0.
+C. Did their selected actions remain identical? Yes; first divergence: never.
+D. Mathematical property: The Linear-TS score is affine in action: q(c,a) = constant(c) + beta_a * a. Across a fixed action grid, its argmax is therefore the high endpoint when beta_a > 0 and the low endpoint when beta_a <= 0 (with np.argmax selecting the first action on an exact tie).
+E. Did the online posterior change relative to frozen? Yes; first divergence: 0.
+F. Did online and frozen selected actions remain identical? Yes; first divergence: never.
+G. Is there evidence that Soft penalties or online updates failed to reach Linear-TS? No.
+H. Is the current paper explanation supported, partly supported, or contradicted? Supported.
+
+All assertions passed: True

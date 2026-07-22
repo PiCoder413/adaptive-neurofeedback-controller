@@ -1,0 +1,22 @@
+Simulator recursive-rollout indexing fix
+
+Original bug: the held-out start was advanced from index 704 to the next 79-row block boundary, index 711, so only 72 held-out transitions were evaluated.
+Exact code change: rollout_start is now set directly to train_count, and the recursive rollout runs through the end of the filtered transition arrays.
+All 10 subjects used a 79-step rollout: True
+
+Corrected aggregate rollout metrics:
+mae: 0.271261858768
+rmse: 0.323494290448
+trajectory_correlation: 0.0915279017939
+absolute_bias: 0.156976326416
+predicted_std: 0.0796376239071
+true_std: 0.258457749043
+
+Old aggregate rollout metrics:
+source: simulator_validation_v2_final
+mae: 0.280622244642
+rmse: 0.331207809061
+trajectory_correlation: 0.174003371491
+absolute_bias: 0.175400668408
+predicted_std: 0.0701645304751
+true_std: 0.256071297797

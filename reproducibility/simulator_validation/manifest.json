@@ -1,0 +1,117 @@
+{
+  "created_at": "2026-07-15T18:32:49",
+  "subjects": [
+    "xp101",
+    "xp102",
+    "xp103",
+    "xp104",
+    "xp105",
+    "xp106",
+    "xp107",
+    "xp108",
+    "xp109",
+    "xp110"
+  ],
+  "split_manifests": [
+    {
+      "subject": "xp101",
+      "status": "ok",
+      "train_count": 704,
+      "total_count": 783,
+      "expected_train_count": 704,
+      "test_count": 79,
+      "ratio": 0.8991060025542784
+    },
+    {
+      "subject": "xp102",
+      "status": "ok",
+      "train_count": 704,
+      "total_count": 783,
+      "expected_train_count": 704,
+      "test_count": 79,
+      "ratio": 0.8991060025542784
+    },
+    {
+      "subject": "xp103",
+      "status": "ok",
+      "train_count": 704,
+      "total_count": 783,
+      "expected_train_count": 704,
+      "test_count": 79,
+      "ratio": 0.8991060025542784
+    },
+    {
+      "subject": "xp104",
+      "status": "ok",
+      "train_count": 704,
+      "total_count": 783,
+      "expected_train_count": 704,
+      "test_count": 79,
+      "ratio": 0.8991060025542784
+    },
+    {
+      "subject": "xp105",
+      "status": "ok",
+      "train_count": 704,
+      "total_count": 783,
+      "expected_train_count": 704,
+      "test_count": 79,
+      "ratio": 0.8991060025542784
+    },
+    {
+      "subject": "xp106",
+      "status": "ok",
+      "train_count": 704,
+      "total_count": 783,
+      "expected_train_count": 704,
+      "test_count": 79,
+      "ratio": 0.8991060025542784
+    },
+    {
+      "subject": "xp107",
+      "status": "ok",
+      "train_count": 704,
+      "total_count": 783,
+      "expected_train_count": 704,
+      "test_count": 79,
+      "ratio": 0.8991060025542784
+    },
+    {
+      "subject": "xp108",
+      "status": "ok",
+      "train_count": 704,
+      "total_count": 783,
+      "expected_train_count": 704,
+      "test_count": 79,
+      "ratio": 0.8991060025542784
+    },
+    {
+      "subject": "xp109",
+      "status": "ok",
+      "train_count": 704,
+      "total_count": 783,
+      "expected_train_count": 704,
+      "test_count": 79,
+      "ratio": 0.8991060025542784
+    },
+    {
+      "subject": "xp110",
+      "status": "ok",
+      "train_count": 704,
+      "total_count": 783,
+      "expected_train_count": 704,
+      "test_count": 79,
+      "ratio": 0.8991060025542784
+    }
+  ],
+  "rollout_fix": {
+    "original_behavior": "Advanced train_count to the next BLOCK_STEPS boundary, skipping held-out rows 704 through 710.",
+    "corrected_behavior": "Sets rollout_start = train_count and evaluates every held-out row through the end of the filtered arrays.",
+    "expected_train_count": 704,
+    "expected_test_count": 79
+  },
+  "notes": [
+    "Chronological 90/10 split is treated as source of truth.",
+    "Free rollout validation disables artificial simulator noise."
+  ]
+}

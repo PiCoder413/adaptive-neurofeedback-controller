@@ -1,0 +1,61 @@
+{
+  "created_at": "2026-07-11T08:43:15",
+  "environment": {
+    "sys_executable": "<LOCAL_PYTHON_ENV>/Scripts/python.exe",
+    "python_version": "3.12.13 (main, Mar  3 2026, 15:01:35) [MSC v.1944 64 bit (AMD64)]",
+    "python_version_short": "3.12.13",
+    "is_64_bit": true,
+    "is_python_3_12": true,
+    "sklearn_importable": true
+  },
+  "simulator_dir": "<LOCAL_SIMULATOR_DIR>",
+  "training_vector_dir": "<LOCAL_TRAINING_VECTOR_DIR>",
+  "subjects": [
+    "xp101",
+    "xp102",
+    "xp103",
+    "xp104",
+    "xp105",
+    "xp106",
+    "xp107",
+    "xp108",
+    "xp109",
+    "xp110"
+  ],
+  "methods": [
+    "linear_ts"
+  ],
+  "support_modes": [
+    "off",
+    "soft",
+    "hard"
+  ],
+  "seeds": [
+    42,
+    0,
+    1
+  ],
+  "evaluation_update_mode": "online",
+  "mirror_mode": "bounded",
+  "rest_seed_mode": "balanced_permutation",
+  "simulator_noise_enabled": true,
+  "hyperparameters": {
+    "N_RFF_FEATURES": 100,
+    "BANDIT_KERNEL": "rational_quadratic",
+    "LENGTHSCALE": 0.5426,
+    "PRIOR_VAR": 1.0,
+    "NOISE_VAR": 0.01,
+    "TRAIN_EXPLORATION": 1.0337,
+    "EVAL_EXPLORATION": 0.1023,
+    "VOLATILITY_WEIGHT": 2.7084,
+    "N_TRAIN_EPISODES": 2,
+    "ACTION_LOW": -0.7,
+    "ACTION_HIGH": 0.5,
+    "ACTION_BINS": 50
+  },
+  "notes": [
+    "Support statistics are built from the nine non-held-out subjects only.",
+    "Environment schedules are independent of method and support mode.",
+    "Mirror trajectories are computed once per held-out subject, seed, and mirror mode, then reused."
+  ]
+}

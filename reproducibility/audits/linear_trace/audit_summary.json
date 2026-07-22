@@ -1,0 +1,41 @@
+{
+  "subject": "xp101",
+  "seed": 42,
+  "method": "linear_ts",
+  "n_evaluation_steps": 790,
+  "shared_training_support_mode": "soft",
+  "off_soft_policy_seed": 616522217,
+  "adaptation_policy_seed": 1366407178,
+  "total_soft_penalty": 56.02633425113186,
+  "all_soft_penalties_zero": false,
+  "divergence_steps": {
+    "off_vs_soft_base_reward": null,
+    "off_vs_soft_final_reward": 0,
+    "off_vs_soft_posterior": 0,
+    "off_vs_soft_sampled_action_coefficient": 1,
+    "off_vs_soft_action": null,
+    "off_vs_soft_trajectory": null,
+    "frozen_vs_online_posterior": 0,
+    "frozen_vs_online_action": null,
+    "frozen_vs_online_trajectory": null
+  },
+  "off_soft_actions_identical": true,
+  "off_soft_trajectories_identical": true,
+  "frozen_posterior_fixed": true,
+  "online_posterior_updated": true,
+  "frozen_online_actions_identical": true,
+  "frozen_online_trajectories_identical": true,
+  "affine_endpoint_rule_holds_every_step": true,
+  "argmax_unchanged_after_posterior_divergence": true,
+  "evidence_penalties_or_updates_failed_to_reach_linear_ts": false,
+  "paper_explanation_status": "supported",
+  "assertions": {
+    "soft_reward_differs_or_all_penalties_zero": true,
+    "online_posterior_differs_from_frozen": true,
+    "online_update_reaches_linear_ts": true,
+    "frozen_posterior_remains_fixed": true,
+    "identical_trajectories_keep_same_argmax": true,
+    "selected_action_is_score_argmax": true
+  },
+  "all_assertions_passed": true
+}
