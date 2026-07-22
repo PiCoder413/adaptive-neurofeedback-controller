@@ -3,7 +3,7 @@
 Generated outputs are ignored by Git and grouped locally by evidence status:
 
 - `main/`: completed primary run packages and full local audits.
-- `requires_rerun/`: scientifically relevant but incomplete packages.
+- `requires_rerun/`: historical source packages with known omissions.
 - `smoke/`: quick, partial, or synthetic checks; never reportable results.
 - `deprecated/`: superseded outputs retained for provenance.
 - `provenance_checks/`: non-destructive aggregate regenerations and comparisons.
@@ -17,12 +17,17 @@ Generated outputs are ignored by Git and grouped locally by evidence status:
 - `mlp_baseline_audit_full`: reviewed MLP functional audit; MLP is excluded
   from the final reported controller comparison.
 
-## Incomplete Adaptation Package
+## Historical Adaptation Source
 
-`requires_rerun/adaptation_ablation_v2` contains useful historical
-frozen-versus-online evidence for all 10 subjects and both methods, but it
-predates final-laterality fields. Its final-laterality summaries have zero valid
-subjects. Preserve it; do not promote it as the corrected final artifact.
+`requires_rerun/adaptation_ablation_v2` is the unchanged local source for the
+curated adaptation evidence. Its detailed rows independently reproduce all
+manuscript-reported adaptation outcomes for 10 subjects, both methods, and three
+seeds. Compact copies are promoted under `reproducibility/adaptation/`.
+
+The source predates final-laterality fields and its final-laterality summaries
+have zero valid subjects. Final laterality was not reported in the manuscript
+adaptation table, so the package is complete for reported outcomes with a caveat
+for that unreported terminal metric.
 
 ## Deprecated Packages
 

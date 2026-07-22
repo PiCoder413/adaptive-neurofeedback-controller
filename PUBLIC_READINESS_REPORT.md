@@ -12,7 +12,7 @@ during this audit.
 | README consistency | Complete | Final methods, scope, commands, evidence map, and limitations are aligned. |
 | Result provenance | Complete with caveat | Repository controller tables have a demonstrated chain; manuscript-side CIs do not. |
 | Numerical agreement | Blocked | Several manuscript bootstrap bounds differ from regenerated repository tables. |
-| Adaptation provenance | Blocked | No corrected subject-level package with final laterality was found. |
+| Adaptation provenance | Complete with caveat | All reported outcomes recompute exactly; unreported final laterality is absent. |
 | Simulator-validation provenance | Complete | Corrected 704/79 split and 79-step rollout are curated. |
 | Linear audit | Complete | Compact audit summary and manifest are curated; full traces remain local. |
 | MLP status | Complete | Audited and retained, but excluded from final reported comparison. |
@@ -24,7 +24,7 @@ during this audit.
 | License | Mentor decision required | No license selected and no reuse terms invented. |
 | Citation metadata | Mentor decision required | No author or affiliation metadata invented. |
 | Institutional ownership | Mentor decision required | Confirm school, mentor, and ownership requirements. |
-| Manuscript consistency | Blocked | Resolve CI source and adaptation final-artifact status before claiming full reproducibility. |
+| Manuscript consistency | Complete with caveat | Reported adaptation outcomes reproduce; controller bootstrap-CI differences remain documented. |
 | Release tag/version | Mentor decision required | Select after provenance blockers are reviewed. |
 
 ## Adaptation Search Record
@@ -46,11 +46,16 @@ results/requires_rerun/adaptation_ablation_v2/environment_schedules.json
 results/smoke/adaptation_ablation_quick_20260711_01/*
 ```
 
-No other corrected adaptation folder was found. The full candidate has 10
-subjects, both methods, all three seeds, and Soft frozen/online comparisons, but
-it has no detailed final-laterality fields and summary `n_subjects = 0` for that
-metric. It cannot be promoted or used to claim complete adaptation
-reproducibility.
+The full candidate has 10 subjects, both methods, all three seeds, and Soft
+frozen/online comparisons. Each seed-level effect was independently recomputed
+as `online - frozen`; subject means and all stored summaries for mean
+laterality, slope, and downward volatility matched with zero numerical error.
+Compact evidence is curated under `reproducibility/adaptation/`.
+
+Final laterality is absent and its retained summary rows have `n_subjects = 0`.
+It was not reported in the manuscript adaptation table. Adaptation provenance
+is therefore complete with caveat for reported outcomes and incomplete only for
+that unreported terminal metric.
 
 ## Numerical Conflicts
 
@@ -82,6 +87,6 @@ Nothing above was overwritten or deleted.
 
 - Mentor readiness: **9.0/10**. The repository is organized, tested, and candid
   about its scientific and provenance limits.
-- Broad public-release readiness: **7.5/10**. Resolve or explicitly waive the
-  adaptation and manuscript-CI blockers, then select license and citation
-  metadata before release.
+- Broad public-release readiness: **8.0/10**. Resolve or explicitly waive the
+  manuscript-CI mismatch, then select license and citation metadata before
+  release.

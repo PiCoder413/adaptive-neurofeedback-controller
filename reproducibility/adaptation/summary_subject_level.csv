@@ -1,0 +1,13 @@
+method,support_mode,evaluation_update_mode,mirror_mode,metric,n_subjects,subject_level_mean,sample_sd,median,bootstrap_ci_low,bootstrap_ci_high,positive_subject_count,positive_subject_percentage
+linear_ts,soft,online_minus_frozen,bounded,slope_improvement,10,0.0,0.0,0.0,0.0,0.0,0,0.0
+linear_ts,soft,online_minus_frozen,bounded,mean_laterality_improvement,10,0.0,0.0,0.0,0.0,0.0,0,0.0
+linear_ts,soft,online_minus_frozen,bounded,downward_vol_improvement,10,0.0,0.0,0.0,0.0,0.0,0,0.0
+linear_ts,soft,online_minus_frozen,bounded,final_laterality_improvement,0,nan,0.0,nan,nan,nan,0,nan
+rff_minus_linear_adaptation,soft,differential_adaptation,bounded,slope_improvement,10,-0.0013797783207910156,0.0069238716793459595,0.00024929457341342276,-0.00603502335234697,0.001935735585757044,8,80.0
+rff_minus_linear_adaptation,soft,differential_adaptation,bounded,mean_laterality_improvement,10,0.006136490995537873,0.011173849140732996,0.003302564520107914,0.0003146907980984143,0.013283527318660828,8,80.0
+rff_minus_linear_adaptation,soft,differential_adaptation,bounded,downward_vol_improvement,10,-0.4499282343299547,1.5247824831056636,0.008409347962033445,-1.4371421350174554,0.08075559927872511,6,60.0
+rff_minus_linear_adaptation,soft,differential_adaptation,bounded,final_laterality_improvement,0,nan,0.0,nan,nan,nan,0,nan
+rff_ts,soft,online_minus_frozen,bounded,slope_improvement,10,-0.0013797783207910156,0.0069238716793459595,0.00024929457341342276,-0.00603502335234697,0.001935735585757044,8,80.0
+rff_ts,soft,online_minus_frozen,bounded,mean_laterality_improvement,10,0.006136490995537873,0.011173849140732996,0.003302564520107914,0.0003146907980984143,0.013283527318660828,8,80.0
+rff_ts,soft,online_minus_frozen,bounded,downward_vol_improvement,10,-0.4499282343299547,1.5247824831056636,0.008409347962033445,-1.4371421350174554,0.08075559927872511,6,60.0
+rff_ts,soft,online_minus_frozen,bounded,final_laterality_improvement,0,nan,0.0,nan,nan,nan,0,nan

@@ -8,7 +8,7 @@ out-of-distribution behavior.
 
 ## Scope
 
-This is a high-school research project and a methods proof of concept. It is not
+This repository presents a computational methods proof of concept. It is not
 a clinical system, medical device, prospective human study, or demonstration of
 a causal neurofeedback treatment effect. The GP environments learn an
 observational action-response relationship from temporally ordered data.
@@ -52,10 +52,10 @@ trace confirms that Soft rewards and online posterior updates reach the
 controller, while selected actions remain identical because its score is affine
 in action and usually selects a grid endpoint.
 
-The historical adaptation package reproduces the manuscript's approximate RFF
-mean-laterality effect, but it lacks final-laterality fields. No corrected,
-subject-level final adaptation package was found locally, so adaptation
-provenance remains blocked rather than being presented as fully reproduced.
+The adaptation package independently reproduces the manuscript-reported mean
+laterality, slope, and downward-volatility outcomes. It lacks final laterality,
+which was not reported in the manuscript adaptation table, so the evidence is
+complete for reported outcomes with that explicit caveat.
 
 ## Repository Map
 
@@ -80,6 +80,7 @@ provenance remains blocked rather than being presented as fully reproduced.
 - RFF-TS: `reproducibility/controllers/rff_ts/`
 - Linear-TS: `reproducibility/controllers/linear_ts/`
 - Corrected simulator validation: `reproducibility/simulator_validation/`
+- Adaptation ablation: `reproducibility/adaptation/`
 - Linear trace audit: `reproducibility/audits/linear_trace/`
 - MLP audit: `reproducibility/audits/mlp/`
 - Detailed provenance and open numerical conflicts:
@@ -194,8 +195,8 @@ python adaptation_ablation.py `
   --results-dir results\main\adaptation_ablation_reproduction
 ```
 
-The adaptation command is provided for future provenance completion; it was not
-run during repository cleanup.
+The adaptation command is provided for independent reproduction; it was not run
+during repository cleanup.
 
 ```powershell
 python linear_trace_audit.py `
@@ -218,7 +219,8 @@ Both claims are preserved and the mismatch is documented in
 - GP environments are learned from observational data and recursive rollout
   fidelity is limited.
 - Support constraints measure empirical training support, not clinical safety.
-- The adaptation artifact is incomplete for final laterality.
+- Adaptation final laterality is absent, but it was not a reported adaptation
+  outcome.
 - The Linear mechanism audit covers one representative fold and seed; it checks
   implementation behavior rather than proving that every fold has the same
   trajectory.

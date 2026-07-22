@@ -17,6 +17,8 @@ No controller was retuned and no full LOOCV experiment was rerun during cleanup.
   every subject.
 - The Linear-TS trace audit verifies Soft reward flow and online posterior
   updates without changing controller behavior.
+- The adaptation package independently reproduces all three manuscript-reported
+  outcomes from its detailed rows; final laterality is absent and unreported.
 - MLP functional-audit evidence is preserved while its exclusion from the final
   reported comparison is explicit.
 - Data, path, dependency, CI, legacy-code, and result-provenance documentation is
@@ -31,6 +33,8 @@ No controller was retuned and no full LOOCV experiment was rerun during cleanup.
   recursive-rollout fidelity.
 - In the targeted Linear audit, posterior updates occur but the affine action
   score preserves endpoint action selection over all 790 audited steps.
+- RFF-TS online-minus-frozen mean laterality is `0.00613649`; Linear-TS has no
+  behavioral frozen-versus-online difference in the retained adaptation run.
 
 These are simulation-based algorithmic findings, not clinical or causal
 treatment claims.
@@ -48,7 +52,7 @@ and Linear-TS update behavior.
   relationship and have limited recursive-rollout fidelity.
 - Results cover 10 subjects and externally supplied GP artifacts.
 - Empirical support diagnostics are not clinical safety guarantees.
-- The full adaptation package lacks final-laterality fields.
+- The adaptation package lacks final laterality, an unreported terminal metric.
 - Manuscript and repository bootstrap confidence intervals are not fully
   reconciled.
 
@@ -60,6 +64,7 @@ and Linear-TS update behavior.
 - Controller evidence: `reproducibility/controllers/rff_ts/` and
   `reproducibility/controllers/linear_ts/`
 - Simulator evidence: `reproducibility/simulator_validation/`
+- Adaptation evidence: `reproducibility/adaptation/`
 - Linear audit: `reproducibility/audits/linear_trace/`
 - Provenance ledger: `docs/RESULTS_PROVENANCE.md`
 - Public-readiness checklist: `PUBLIC_READINESS_REPORT.md`
@@ -80,13 +85,10 @@ exactly after newline normalization.
 
 ## Unresolved Issues
 
-1. **Adaptation artifact:** The available 10-subject package supports the
-   manuscript's approximate mean-laterality effect but has no valid
-   final-laterality fields. A corrected final subject-level package is missing.
-2. **Bootstrap intervals:** The repository tables have a complete provenance
+1. **Bootstrap intervals:** The repository tables have a complete provenance
    chain, but several manuscript intervals differ and the manuscript-side
    bootstrap configuration was not found.
-3. **Release metadata:** License, authorship/citation metadata, institutional
+2. **Release metadata:** License, authorship/citation metadata, institutional
    ownership, and release tag require mentor or institutional decisions.
 
 ## Suggested Mentor Questions

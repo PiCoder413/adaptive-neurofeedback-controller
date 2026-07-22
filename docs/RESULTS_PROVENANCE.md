@@ -105,15 +105,29 @@ results/requires_rerun/adaptation_ablation_v2/
 ```
 
 It contains 60 detailed rows: 10 subjects x 3 seeds x 2 methods, Soft support,
-and frozen/online comparisons. Its stored subject bootstrap reports RFF
-mean-laterality online-minus-frozen `0.00613649`, 8/10 positive subjects, and CI
-`[0.00031469, 0.01328353]`; Linear behavioral differences are zero.
+and frozen/online comparisons. Every reported seed effect was independently
+recomputed from the frozen and online columns, then averaged within subject.
+The resulting subject rows and 10,000-resample summaries matched the stored
+files with zero numerical error.
 
-The package has no final-laterality detailed columns and reports zero subjects
-for final-laterality summaries. Its manifest also lacks the complete path/seed
-configuration now expected of a final package. No corrected subject-level
-artifact was found. Status: **blocked**. The package is preserved as partial
-historical evidence and no `reproducibility/adaptation/` package is created.
+| Method | Outcome | Recomputed mean | Recomputed 95% CI |
+| --- | --- | ---: | ---: |
+| RFF-TS | Mean laterality | 0.00613649 | [0.00031469, 0.01328353] |
+| RFF-TS | Slope | -0.00137978 | [-0.00603502, 0.00193574] |
+| RFF-TS | Downward volatility | -0.44992823 | [-1.43714214, 0.08075560] |
+| Linear-TS | All three reported outcomes | 0 | [0, 0] |
+
+Authoritative compact folder for the reported adaptation outcomes:
+
+```text
+reproducibility/adaptation/
+```
+
+Status: **complete with caveat**. Final laterality is absent and its retained
+summary rows report zero subjects, but final laterality was not reported in the
+manuscript adaptation table. The package is complete for mean laterality,
+slope, and downward volatility, and incomplete for that unreported terminal
+metric. The original local folder is preserved unchanged.
 
 ## Simulator Validation
 

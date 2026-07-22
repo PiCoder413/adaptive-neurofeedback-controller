@@ -203,8 +203,9 @@ as provenance and is not a missing final baseline.
 `adaptation_ablation.py` distinguishes cross-subject transfer, test-time
 personalization, and representation-specific adaptation by comparing frozen and
 online copies of the same trained controller. The available full local output
-predates final-laterality fields, so it is partial historical evidence rather
-than a complete final adaptation package.
+reproduces the manuscript-reported mean-laterality, slope, and
+downward-volatility outcomes. It predates final-laterality fields, but final
+laterality was not reported in the manuscript adaptation table.
 
 ## Limitations And Unresolved Issues
 

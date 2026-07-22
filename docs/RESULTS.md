@@ -66,18 +66,23 @@ every possible Linear-TS trajectory must be identical.
 
 ## Adaptation
 
-The local historical full adaptation folder contains 10 subjects, both RFF-TS
-and Linear-TS, three seeds, Soft support, and frozen/online mean-laterality
-comparisons. It reproduces an RFF online-minus-frozen mean-laterality effect of
-`0.00613649`, with 8 of 10 subject means positive and a stored interval of
-`[0.00031469, 0.01328353]`. Linear behavioral differences are zero in that
-artifact.
+The adaptation package contains 10 subjects, both methods, seeds `42/0/1`, Soft
+support, and frozen/online comparisons. Direct recomputation from detailed
+frozen and online columns exactly reproduces the subject and summary results for
+all manuscript-reported outcomes:
 
-However, the package was generated before final-laterality fields were added:
-its final-laterality summaries have `n_subjects = 0`. No corrected local package
-with subject-level final laterality and a complete manifest was found. The
-historical run is retained under `results/requires_rerun/` and is not promoted
-to the public reproducibility bundle. Adaptation provenance remains blocked.
+| Method | Outcome | Online-minus-frozen mean | 95% bootstrap CI |
+| --- | --- | ---: | ---: |
+| RFF-TS | Mean laterality | 0.00613649 | [0.00031469, 0.01328353] |
+| RFF-TS | Slope | -0.00137978 | [-0.00603502, 0.00193574] |
+| RFF-TS | Downward volatility | -0.44992823 | [-1.43714214, 0.08075560] |
+| Linear-TS | All three outcomes | 0 | [0, 0] |
+
+`reproducibility/adaptation/` is complete with caveat for those reported
+outcomes. Final laterality is absent, but it was not reported in the manuscript
+adaptation table. The original local source remains preserved under
+`results/requires_rerun/` because it is incomplete for that unreported terminal
+metric.
 
 ## MLP Status
 
@@ -90,7 +95,7 @@ should not be interpreted as a missing final baseline.
 ## Local Folder Classes
 
 - `results/main/`: completed primary local evidence.
-- `results/requires_rerun/`: incomplete evidence, currently the adaptation run.
+- `results/requires_rerun/`: historical source packages with known omissions.
 - `results/smoke/`: wiring and runtime checks only.
 - `results/deprecated/`: superseded historical outputs.
 - `results/provenance_checks/`: regenerated diagnostics that do not overwrite
