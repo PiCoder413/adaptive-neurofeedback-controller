@@ -1,7 +1,5 @@
 # Experiment Spec V2
 
-Target completion date: July 31, 2026.
-
 This project is a rigorous, reproducible proof-of-concept study of a myopic
 contextual-bandit controller embedded in an action-dependent dynamical
 simulation. It is not a state-of-the-art clinical neurofeedback system.
@@ -14,11 +12,11 @@ simulation. It is not a state-of-the-art clinical neurofeedback system.
   sampling, and five lagged laterality context values.
 - `get_vectors_lagged.py:95-132` creates temporally ordered transitions and
   caches rest seed windows from real block starts.
-- `GPsimV1.py:193-231` performs chronological train/test splitting; the
+- `legacy/GPsimV1.py` records the historical chronological train/test split; the
   researcher-confirmed final saved simulators use a chronological 90/10 split.
-- `GPsimV1.py:238-275` defines the GP kernel choices, including Rational
+- `legacy/GPsimV1.py` defines the historical GP kernel choices, including Rational
   Quadratic.
-- `GPsimV1.py:278-339` standardizes GP inputs and targets before fitting.
+- `legacy/GPsimV1.py` standardizes GP inputs and targets before fitting.
 - `simulation_core.py:59-90` defines the legacy GP simulator step, including
   clipping and Gaussian rollout noise.
 - `simulation_core.py:113-211` defines the legacy episode rollout, mirror action,
@@ -42,10 +40,9 @@ Each subject has temporally ordered transitions:
 
 There are 10 blocks per episode. Each task block has 80 task samples, giving 79
 one-step transitions per block. The controller context contains five laterality
-values. The saved final GP simulators in
-`C:\Users\bhara\OneDrive\Desktop\gp_patient_simulators_full` are treated as
-subject-specific Rational Quadratic GP simulators trained with the confirmed
-chronological 90/10 split. `validate_simulators.py` verifies `gp.X_train_.shape`
+values. The externally supplied saved GP models are treated as subject-specific
+Rational Quadratic simulators trained with the confirmed chronological 90/10
+split. `validate_simulators.py` verifies `gp.X_train_.shape`
 against the full subject-vector row count and reconstructs the final 10 percent
 test set from the ordered feature vectors.
 
@@ -95,8 +92,10 @@ V2 separates randomness into:
   controller-specific randomness.
 
 For a fixed `base_seed + subject + phase + repeat_index`, all methods and
-support modes receive the same environment schedule. Method and support mode are
-included only in the policy seed. V2 logs `rest_seed_indices`,
+support modes receive the same environment schedule. The RFF representation
+seed depends on the base seed, held-out subject, and method, but not support
+mode. The policy seed may depend on support mode and episode phase. V2 logs
+`rest_seed_indices`,
 `initial_laterality_per_block`, `environment_seed`, `policy_seed`, and
 `simulator_noise_enabled`.
 
@@ -144,8 +143,7 @@ percentiles, and jump percentiles.
 Primary experiment:
 
 - Subjects: `xp101` through `xp109` and `xp110`.
-- Methods: `rff_ts`, `linear_ts`, and `mlp_boot_ts` only after reviewing
-  `docs/audits/MLP_BASELINE_AUDIT.md`.
+- Reported methods: `rff_ts` and `linear_ts`.
 - Support modes: Off, Soft, Hard.
 - Seeds: 42, 0, 1.
 - Training: two pretraining episodes per non-held-out simulator.
@@ -180,13 +178,17 @@ Core metrics:
 
 Aggregation first averages across seeds within each subject/method/support
 mode/evaluation mode/mirror mode, then summarizes across the 10 subjects.
-Bootstrap confidence intervals resample subjects, not seed rows.
+Bootstrap confidence intervals use 10,000 subject resamples, seed `20260731`,
+and the linear 2.5/97.5 percentile method. Nonfinite metric values are removed
+before seed and subject summaries.
 
 ## Validation And Audits
 
 `validate_simulators.py` reports one-step MAE, RMSE, R2, and mean signed error
-for persistence, linear autoregression, validation-only lag GP without NF, and
-the saved full GP with NF. For the full GP it also reports 95 percent predictive
+for persistence, linear autoregression, matched validation-only Rational
+Quadratic GPs without and with NF, and the saved full GP with NF. The matched GPs
+use identical rows and fit settings and differ only in five versus six input
+dimensions. For the full GP it also reports 95 percent predictive
 interval coverage, mean predictive standard deviation, and Pearson/Spearman
 correlations between predictive std and absolute error. Free-rollout validation
 uses real block-start lag windows and replays real NF action sequences without
@@ -194,11 +196,15 @@ artificial simulator noise.
 
 `mlp_baseline_audit.py` checks whether the MLP baseline functions as intended. A
 low-entropy or boundary-seeking action distribution is not automatically treated
-as broken.
+as broken. MLP-TS passed the historical functional-adequacy gate but was
+excluded from the final reported controller comparison. Its audit is retained
+as provenance and is not a missing final baseline.
 
 `adaptation_ablation.py` distinguishes cross-subject transfer, test-time
 personalization, and representation-specific adaptation by comparing frozen and
-online copies of the same trained controller.
+online copies of the same trained controller. The available full local output
+predates final-laterality fields, so it is partial historical evidence rather
+than a complete final adaptation package.
 
 ## Limitations And Unresolved Issues
 
@@ -208,9 +214,9 @@ online copies of the same trained controller.
   a clinical digital twin.
 - Simulated held-out online updates are useful for adaptation analysis but are
   not equivalent to a prospective human study.
-- MLP inclusion in the main experiment depends on the adequacy audit, not on
-  performance relative to RFF.
-- Existing hard-coded local paths are intentionally preserved.
+- MLP-TS was audited but is outside the final reported comparison.
+- Existing local defaults are intentionally preserved, while active commands
+  accept CLI path overrides.
 
 ## Code-To-Paper Consistency Checklist
 

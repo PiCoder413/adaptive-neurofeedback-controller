@@ -1,4 +1,4 @@
-"""Build causal lagged vectors and block-start rest windows from EEG data.
+"""Build temporally ordered lagged vectors and block-start rest windows.
 
 Each row maps five current/past laterality values and NF(t) to lat(t+1).
 The script writes per-subject arrays plus an optional combined dataset.
@@ -73,7 +73,7 @@ def extract_rest_and_task_data(signal):
 
 
 def create_corrected_feature_vectors(full_laterality, full_nf):
-    """Create causal training samples and cache block-start lag windows."""
+    """Create ordered one-step samples and cache block-start lag windows."""
     # Get rest and task data separately for both laterality and NF signals
     rest_lat_blocks, task_lat_blocks = extract_rest_and_task_data(full_laterality)
     _, task_nf_blocks = extract_rest_and_task_data(full_nf)
@@ -118,7 +118,7 @@ def create_corrected_feature_vectors(full_laterality, full_nf):
 
 print("Creating CORRECTED Task Feature Vectors")
 print("=" * 60)
-print("FIXED CAUSALITY: Predicts lat(t+1) from lat(t) and NF(t)")
+print("TEMPORALLY ORDERED: Predicts lat(t+1) from lat(t) and NF(t)")
 print(f"Feature vector: [lat(t), lat(t-1), ..., lat(t-{LAG_DEPTH-1}), NF(t)]")
 print(f"Target: lat(t+1)")
 

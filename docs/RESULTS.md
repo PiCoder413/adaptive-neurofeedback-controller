@@ -1,22 +1,101 @@
 # Result Status
 
-## Main
+## Reported Controller Comparison
 
-- `final_rff_v2`: full RFF-TS run, 10 subjects, 3 seeds, 3 support modes.
-- `final_linear_v2`: full Linear-TS run, 10 subjects, 3 seeds, 3 support modes.
-- `simulator_validation_v2_2`: corrected 704/79 chronological validation.
-- `mlp_baseline_audit_full`: full MLP viability audit.
-- `linear_trace_audit_v1`: targeted Linear-TS reward and posterior trace audit.
+The final reported comparison contains RFF-TS, Linear-TS, bounded mirror
+feedback, and Off/Soft/Hard support. Each learned-controller package covers 10
+held-out subjects and seeds `42`, `0`, and `1`.
 
-## Requires Rerun
+The repository's curated tables report subject-level mean-laterality
+improvements relative to matched mirror trajectories:
 
-- `adaptation_ablation_v2`: completed before final-laterality fields were added.
-  Do not use it as the final adaptation artifact.
+| Method | Off | Soft | Hard |
+| --- | ---: | ---: | ---: |
+| RFF-TS | 0.16198 | 0.13757 | 0.01727 |
+| Linear-TS | 0.13080 | 0.13080 | 0.10786 |
 
-## Deprecated
+These values are simulation-based algorithmic comparisons. Confidence intervals
+and the unresolved manuscript mismatch are documented in
+`RESULTS_PROVENANCE.md`.
 
-- `final_experiment_20260528_135138`: predecessor experiment output.
-- `simulator_validation_v2_final`: superseded 72-step rollout validation.
+## Simulator Validation
 
-Smoke folders verify wiring or runtime behavior only and are not evidence for
-reported conclusions.
+`reproducibility/simulator_validation/` is authoritative. Each subject has 704
+chronological training rows and 79 held-out rows. The corrected recursive
+rollout starts at row 704 and uses all 79 held-out transitions.
+
+Aggregate recursive-rollout metrics are:
+
+| Metric | Value |
+| --- | ---: |
+| MAE | 0.27126 |
+| RMSE | 0.32349 |
+| Trajectory correlation | 0.09153 |
+| Absolute bias | 0.15698 |
+| Predicted trajectory SD | 0.07964 |
+| True trajectory SD | 0.25846 |
+
+The saved GP's aggregate one-step MAE is 0.06414, substantially below recursive
+rollout MAE. One-step fit therefore should not be described as equivalent to
+long-horizon trajectory fidelity.
+
+## Linear-TS Mechanism Audit
+
+For fixed context `c`, the implemented Linear-TS score is:
+
+```text
+q(c, a) = constant(c) + beta_a * a
+```
+
+Over a fixed ordered action grid, positive `beta_a` selects the upper endpoint
+and negative `beta_a` selects the lower endpoint. An exact tie is resolved by
+`numpy.argmax` at the first grid value. Posterior updates can therefore change
+the coefficient without changing the selected endpoint.
+
+The targeted `xp101`, seed `42` trace verified:
+
+- Off and Soft update rewards first diverged at step 0.
+- Their posterior states first diverged at step 0.
+- Frozen and online posterior states first diverged at step 0.
+- Soft penalties and online updates reached Linear-TS.
+- Selected actions and trajectories remained identical for all 790 steps.
+
+This is an implementation and mechanism audit for one representative fold and
+seed. It supports the observed group-level behavior but does not prove that
+every possible Linear-TS trajectory must be identical.
+
+## Adaptation
+
+The local historical full adaptation folder contains 10 subjects, both RFF-TS
+and Linear-TS, three seeds, Soft support, and frozen/online mean-laterality
+comparisons. It reproduces an RFF online-minus-frozen mean-laterality effect of
+`0.00613649`, with 8 of 10 subject means positive and a stored interval of
+`[0.00031469, 0.01328353]`. Linear behavioral differences are zero in that
+artifact.
+
+However, the package was generated before final-laterality fields were added:
+its final-laterality summaries have `n_subjects = 0`. No corrected local package
+with subject-level final laterality and a complete manifest was found. The
+historical run is retained under `results/requires_rerun/` and is not promoted
+to the public reproducibility bundle. Adaptation provenance remains blocked.
+
+## MLP Status
+
+MLP-TS completed a functional-adequacy audit. The historical audit output uses
+the decision label `PASS_MAIN`, meaning its predefined implementation checks
+passed at that time. The method was subsequently excluded from the final
+reported controller comparison. Its audit is retained for provenance and
+should not be interpreted as a missing final baseline.
+
+## Local Folder Classes
+
+- `results/main/`: completed primary local evidence.
+- `results/requires_rerun/`: incomplete evidence, currently the adaptation run.
+- `results/smoke/`: wiring and runtime checks only.
+- `results/deprecated/`: superseded historical outputs.
+- `results/provenance_checks/`: regenerated diagnostics that do not overwrite
+  source packages.
+
+The deprecated `simulator_validation_v2_final` used only 72 rollout steps. The
+deprecated `final_experiment_20260528_135138` includes an earlier MLP-inclusive
+comparison and is not the V2 result source.

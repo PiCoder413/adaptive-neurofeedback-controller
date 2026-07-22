@@ -43,7 +43,10 @@ def bootstrap_ci(values, n_bootstrap=10000, seed=20260731):
     for _ in range(int(n_bootstrap)):
         sample = rng.choice(values, size=len(values), replace=True)
         means.append(float(np.mean(sample)))
-    return float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
+    return (
+        float(np.percentile(means, 2.5, method="linear")),
+        float(np.percentile(means, 97.5, method="linear")),
+    )
 
 
 def group_key(row):

@@ -1,160 +1,180 @@
-————————————————————————————————
-ORIGINAL PAPERS
-————————————————————————————————
+# Dataset And Feature Pipeline
 
-Lioi, G., Cury, C., Perronnet, L., Mano, M., Bannier, E., Lécuyer, A., & Barillot, C. (2019). Simultaneous MRI-EEG during a motor imagery neurofeedback task: an open access brain imaging dataset for multi-modal data integration Authors. BioRxiv. https://doi.org/https://doi.org/10.1101/862375
+## Source
 
-Mano, Marsel, Anatole Lécuyer, Elise Bannier, Lorraine Perronnet, Saman Noorzadeh, and Christian Barillot. 2017. “How to Build a Hybrid Neurofeedback Platform Combining EEG and FMRI.” Frontiers in Neuroscience 11 (140). https://doi.org/10.3389/fnins.2017.00140
-Perronnet, Lorraine, L Anatole, Marsel Mano, Elise Bannier, Maureen Clerc, Christian Barillot, Lorraine Perronnet, et al. 2017. “Unimodal Versus Bimodal EEG-FMRI Neurofeedback of a Motor Imagery Task.” Frontiers in Human Neuroscience 11 (193). https://doi.org/10.3389/fnhum.2017.00193.
+This project uses the XP1 simultaneous EEG-fMRI motor-imagery neurofeedback
+dataset described by Lioi et al.:
 
-This dataset named XP1 can be pull together with the dataset XP2, available here : https://openneuro.org/datasets/ds002338.
-Data acquisition methods have been described in Perronnet et al. (2017, Frontiers in Human Neuroscience).
-Simultaneous 64 channels EEG and fMRI during right-hand motor imagery and neurofeedback (NF) were acquired in this study (as well as in XP2). For this study, 10 subjects performed three types of NF runs (bimodal EEG-fMRI NF, unimodal EEG-NF and fMRI-NF). 
+Lioi, G., Cury, C., Perronnet, L., Mano, M., Bannier, E., Lecuyer, A., and
+Barillot, C. (2019). *Simultaneous MRI-EEG during a motor imagery neurofeedback
+task: an open access brain imaging dataset for multi-modal data integration*.
+bioRxiv. https://doi.org/10.1101/862375
 
-————————————————————————————————
-EXPERIMENTAL PARADIGM
-————————————————————————————————         
-Subjects were instructed to perform a kinaesthetic motor imagery of the right hand and to find their own strategy to control and bring the ball to the target.
-The experimental protocol consisted of 6 EEG-fMRI runs with a 20s block design alternating rest and task
-motor localizer run (task-motorloc) - 8 blocks X (20s rest+20 s task)
-motor imagery run without NF (task-MIpre) -5 blocks X (20s rest+20 s task)
-three NF runs with different NF conditions (task-eegNF, task-fmriNF, task-eegfmriNF) occurring in random order- 10 blocks X (20s rest+20 s task)
-motor imagery run without NF (task-MIpost) - 5 blocks X (20s rest+20 s task)
+The related XP2 dataset is available as OpenNeuro dataset `ds002338`, but this
+repository's implemented vector builder expects the XP1-style MATLAB score
+files described below.
 
+## Condition And Subjects
 
-————————————————————————————————
-EEG DATA
-————————————————————————————————
-EEG data was recorded using a 64-channel MR compatible solution from Brain Products (Brain Products GmbH, Gilching, Germany).
+The implemented pipeline uses the unimodal EEG neurofeedback condition
+`task-eegNF`. Included subject identifiers are:
 
-RAW EEG DATA
+```text
+xp101, xp102, xp103, xp104, xp105,
+xp106, xp107, xp108, xp109, xp110
+```
 
-EEG was sampled at 5kHz with FCz as the reference electrode and AFz as the ground electrode, and a resolution of 0.5 microV. Following the BIDs arborescence, raw eeg data for each task can be found for each subject in
+The expected source filename for each subject is:
 
-XP1/sub-xp1*/eeg
+```text
+d_sub-<subject>_task-eegNF_NFeeg_scores.mat
+```
 
-in Brain Vision Recorder format (File Version 1.0). Each raw EEG recording includes three files: the data file (*.eeg), the header file (*.vhdr) and the marker file (*.vmrk). 
-The header file contains information about acquisition parameters and amplifier setup. For each electrode, the impedance at the beginning of the recording  is also specified. For all subjects, channel 32 is the ECG channel. The 63 other channels are EEG channels.
+## Variables Used
 
-The marker file contains the list of markers assigned to the EEG recordings and their properties (marker type, marker ID and position in data points). Three type of markers are relevant for the EEG processing:
-R128 (Response): is the fMRI volume marker to correct for the gradient artifact
-S 99 (Stimulus): is the protocol marker indicating the start of the Rest block
-S  2 (Stimulus): is the protocol marker indicating the start of the Task (Motor Execution Motor Imagery or Neurofeedback)  
-Warning : in few EEG data, the first S99 marker might be missing, but can be easily “added” 20 s before the first S 2.  
+`get_vectors_lagged.py` reads the `NF_eeg` group and these keys:
 
-PREPROCESSED EEG DATA
+| Key | Use in this project |
+| --- | --- |
+| `filtpower_left` | Filtered left motor-cortex EEG power |
+| `filtpower_right` | Filtered right motor-cortex EEG power |
+| `nf_laterality` | Recorded neurofeedback value used as the action variable |
 
-Following the BIDs arborescence, processed eeg data for each task and subject in the pre-processed data folder :
+No fMRI feature is used by the implemented controller pipeline.
 
-XP1/derivatives/sub-xp1*/eeg_pp/*eeg_pp.*
+## Laterality
 
-and following the Brain Analyzer format. Each processed EEG recording includes three files: the data file (*.dat), the header file (*.vhdr) and the marker file (*.vmrk), containing information similar to those described for raw data. In the header file of preprocessed data channels location are also specified. In the marker file the location in data points of the identified heart pulse (R marker) are specified as well. 
+For time index `t`, the feature builder computes:
 
-EEG data were pre-processed using BrainVision Analyzer II Software, with the following steps:
-Automatic gradient artifact correction using the artifact template subtraction method (Sliding average calculation with 21 intervals for sliding average and all channels enabled for correction.
-Downsampling with factor: 25 (200 Hz)
-Low Pass FIR Filter:Cut-off Frequency: 50 Hz.
-Ballistocardiogram (pulse) artifact correction using a semiautomatic procedure (Pulse Template searched between 40 s and 240 s in the ECG channel with the following parameters:Coherence Trigger = 0.5, Minimal Amplitude = 0.5, Maximal Amplitude = 1.3. The identified pulses were marked with R.
-Segmentation relative to the first block marker (S 99) for all the length of the training protocol (las S 2 + 20 s).
+```text
+laterality(t) = (left_power(t) - right_power(t))
+                / (left_power(t) + right_power(t) + 1e-9)
+```
 
-EEG NF SCORES
+Positive values indicate left-dominant filtered power; negative values indicate
+right-dominant filtered power. The small denominator constant is implemented in
+`get_vectors_lagged.py`.
 
-Neurofeedback scores can be found in the .mat structures in
+## Ordered Transitions
 
-XP1/derivatives/sub-xp1*/NF_eeg/d_sub*NFeeg_scores.mat
+The session is split into 10 blocks. Each block contains 20 seconds of rest
+followed by 20 seconds of task at 4 Hz. The rest segment supplies the real
+history at the first task sample. Each task block contains 80 samples and yields
+79 one-step transitions.
 
-Structures names NF_eeg are composed of the following subfields:
+The five-dimensional controller state is:
 
-NF_eeg
-→ .nf_laterality (NF score computed as for real-time calculation - equation (1))              
-→ .filteegpow_left (Bandpower of the filtered eeg signal in C1)
-→ .filteegpow_right (Bandpower of the filtered eeg signal in C2)
-→ .nf (vector of NF scores -4 per s- computed as in eq 3) for comparison with XP2
-→ .smoothed
-→ .eegdata (64 X 200 X 400 matrix, with the pre-processed EEG signals according to the steps described above)
-→ .method
+```text
+s(t) = [laterality(t), laterality(t-1), laterality(t-2),
+        laterality(t-3), laterality(t-4)]
+```
 
-Where the subfield method contains information about the laplacian filtered used and the frequency band of interest.
+The recorded feedback/action is:
 
+```text
+a(t) = nf_laterality(t)
+```
 
-————————————————————————————————
-BOLD fMRI DATA
-————————————————————————————————
-All DICOM files were converted to Nifti-1 and then in BIDs format (version 2.1.4) using the software dcm2niix (version v1.0.20190720 GVV7.4.0)
+The simulator input and target are:
 
-fMRI acquisitions were performed using echo- planar imaging (EPI) and covering the entire brain with the following parameters 
+```text
+X(t) = [s(t), a(t)]
+y(t) = laterality(t+1)
+```
 
-3T Siemens Verio
-EPI sequence
-TR=2 s
-TE=23 ms
-Resolution 2x2x4 mm3
-FOV = 210×210mm2
-N of slices: 32
-No slice gap
+This is a temporally ordered, observationally learned action-response mapping;
+it does not by itself identify a causal treatment effect.
 
+## Finite-Row Filtering And Split
 
-As specified in the relative task event files in XP1\ *events.tsv files onset, the scanner began the EPI pulse sequence two seconds prior to the start of the protocol (first rest block), so the the first two TRs should be discarded. 
-The useful TRs for the runs are therefore
+Vector construction yields 790 candidate transitions per subject. Simulator
+validation removes a row when any input element or its target is nonfinite.
+The reviewed corrected validation artifact records exactly seven removed rows
+and 783 finite transitions for every included subject.
 
-task-motorloc: 320 s (2 to 322)
-task-MIpre and task-MIpost: 200 s (2 to 202)
-task-eegNF, task-fmriNF, task-eegfmriNF: 400 s (2 to 402)
+After finite-row filtering, the saved simulator's chronological split is:
 
-In task events files for the different tasks, each column represents:
+```text
+training rows: 704 (indices 0 through 703)
+held-out rows: 79 (indices 704 through 782)
+```
 
-- 'onset': onset time (sec) of an event
-- 'duration': duration (sec) of the event
-- 'trial_type': trial (block) type: rest or task (Rest, Task-ME, Task-MI, Task-NF)
-- ''stim_file’: image presented in a stimulus block: during Rest, Motor Imagery (Task-MI) or Motor execution (Task-ME) instructions were presented. On the other hand, during Neurofeedback blocks (Task-NF) the image presented was a ball moving in a square that the subject could control self-regulating his EEG and/or fMRI brain activity.
+The corrected recursive validator starts at index `704` and evaluates all 79
+held-out transitions. These counts are recorded for every subject in
+`reproducibility/simulator_validation/manifest.json` and
+`subject_summary.csv`.
 
-Following the BIDs arborescence, the functional data and relative metadata are found for each subject in the following directory
+## Local Vector Files
 
-XP1/sub-xp1*/func
+The active runners expect these files in the training-vector directory:
 
-BOLD-NF SCORES
+```text
+<subject>_X_vectors.npy
+<subject>_y_targets.npy
+<subject>_rest_seed_windows.npy   # optional but preferred
+```
 
-For each subject and NF session, a matlab structure with BOLD-NF features can be found in 
+`X_vectors` has six columns in the order shown above. `y_targets` contains the
+one-step target. `rest_seed_windows` stores the five laterality values used to
+initialize a simulated task block from observed rest history.
 
-XP1/derivatives/sub-xp1*/NF_bold/
+The vector builder also supports combined local files, but the V2 experiment
+loads per-subject files.
 
-For each subject and NF session, a Matlab structure with BOLD-NF features can be found in
- 
-XP1/derivatives/sub-xp1*/NF_bold/
- 
-In view of BOLD-NF scores computation, fMRI data were preprocessed using SPM8 and with the following steps: slice-time correction, spatial realignment and coregistration with the anatomical scan, spatial smoothing with a 6 mm Gaussian kernel and normalization to the Montreal Neurological Institute (MNI) template.
-For each session, a first level general linear model analysis was then performed. The resulting activation maps (voxel-wise Family-Wise error corrected at p < 0.05) were used to define two ROIs (9x9x3 voxels) around the maximum of activation in the left and right motor cortex. The BOLD-NF scores (fMRI laterality index) were calculated as the difference between percentage signal change in the left and right motor ROIs as for the online NF calculation. A smoothed and normalized version of the NF scores over the precedent three volumes was also computed. To allow for comparison and aggregation of the two datasets XP1 and XP2 we also computed NF scores considering the left motor cortex and a background as for online NF calculation in XP2.
- 
-In the NF_bold folder, the Matlab files sub-xp1*_task-*_NFbold_scores.mat  have therefore the following structure :
- 
-NF_bold
-→ .nf_laterality (calculated as for online NF calculation)
-→ .smoothnf_laterality
-→ .normnf_laterality
-→ .nf (calculated as for online NF calculation in XP2)
-→ .roimean_left (averaged BOLD signal in the left motor ROI)
-→ .roimean_right (averaged BOLD signal in the right motor ROI)
-→ .bgmean (averaged BOLD signal in the background slice)
-→ .method
- 
-Where the subfield ".method" contains information about the ROI size (.roisize), the background mask (.bgmask) and ROI masks (.roimask_left,.roimask_right ). More details about signal processing and NF calculation can be found in Perronnet et al. 2017 and Perronnet et al. 2018.
+## Local Simulator Files
 
+The simulator directory must contain:
 
-————————————————————————————————
-ANATOMICAL MRI DATA
-————————————————————————————————
-As a structural reference for the fMRI analysis, a high resolution 3D T1 MPRAGE sequence was acquired with the following parameters
+```text
+gp_simulator_<subject>_rational_quadratic.joblib
+```
 
-3T Siemens Verio
-3D T1 MPRAGE
-TR=1.9 s
-TE=22.6 ms
-Resolution 1x1x1 mm3
-FOV = 256×256 mm2
-N of slices: 176
+Each package is expected to contain the fitted GP, input scaler, target scaler,
+and rest seed windows or enough metadata for the loader to attach local seed
+windows. The corrected validator checks the fitted GP training-row count against
+the chronologically ordered local vectors.
 
-Defacing of MPRAGE T1 images was performed by the submitter using pydeface (https://github.com/poldracklab/pydeface) 
+## Supplying Paths
 
-Following the BIDs arborescence, the functional data and relative metadata are found for each subject in the following directory
+Raw paths are machine-specific. Set local variables and pass them explicitly:
 
-XP1/sub-xp1*/anat
+```powershell
+$simulators = "C:\path\to\gp_simulators"
+$vectors = "C:\path\to\lagged_feature_vectors"
+
+python final_experiment_v2.py `
+  --quick `
+  --simulator-dir $simulators `
+  --training-vector-dir $vectors `
+  --results-dir results\smoke\path_check
+```
+
+`validate_simulators.py`, `adaptation_ablation.py`, and
+`linear_trace_audit.py` accept the same two path overrides. Historical defaults
+remain in code so the original local pipeline is not broken.
+
+## Not Redistributed
+
+The repository does not include:
+
+- Raw or preprocessed EEG/fMRI files.
+- MATLAB neurofeedback score files.
+- Generated NumPy feature vectors.
+- Trained `.joblib` GP simulators.
+- Full environment schedules or posterior traces.
+
+Users must obtain the source data under its applicable terms and generate or
+receive the external project artifacts separately.
+
+## Limitations
+
+- Only 10 subjects and one implemented EEG neurofeedback condition are used.
+- The learned transition can reflect confounding, measurement noise, and the
+  behavioral policy that generated the observations.
+- Lagged laterality and one recorded feedback value do not represent the full
+  neurophysiological state.
+- Seven nonfinite transitions per subject are excluded from validation.
+- Strong one-step prediction does not guarantee faithful long recursive
+  trajectories; the corrected rollout audit documents this gap.
+- Simulation results are not clinical validation or evidence of treatment
+  efficacy.

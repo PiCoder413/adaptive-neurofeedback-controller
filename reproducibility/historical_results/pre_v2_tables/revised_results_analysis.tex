@@ -1,0 +1,209 @@
+\section{Results and Analysis}
+
+Tables~\ref{tab:raw_endpoint_metrics}--\ref{tab:win_rate_metrics} summarize the
+held-out evaluation results across three seeds and ten held-out subjects
+($n=30$ per method/support-mode condition). Performance deltas are paired
+against the mirror baseline for the same held-out subject, seed, and support
+mode. Thus, a positive laterality or slope delta indicates improvement relative
+to mirror under the same evaluation condition. Stability and support metrics are
+reported separately because support constraints can improve action validity
+while also changing the controller's available action space.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Performance metrics by method and support mode. Mean final laterality is the absolute endpoint value; delta values are computed relative to the mirror baseline for the same held-out subject, seed, and support mode.}
+\label{tab:raw_endpoint_metrics}
+\begin{tabular}{llrrrrr}
+\toprule
+Method & Support mode & Mean final lat. & Mean final lat. $\Delta$ & Mean lat. $\Delta$ & Mean slope $\Delta$ & Mean reward \\
+\midrule
+Mirror & Off & -0.1172 & 0.0000 & 0.0000 & 0.0000 & -0.0365 \\
+Mirror & Soft & -0.1132 & 0.0000 & 0.0000 & 0.0000 & -0.0524 \\
+Mirror & Hard & -0.1239 & 0.0000 & 0.0000 & 0.0000 & -0.0552 \\
+Linear-TS & Off & 0.0598 & 0.1770 & 0.1753 & -0.0015 & -0.0355 \\
+Linear-TS & Soft & 0.0260 & 0.1392 & 0.1405 & 0.0028 & -0.0713 \\
+Linear-TS & Hard & 0.0386 & 0.1625 & 0.1148 & -0.0067 & -0.0774 \\
+MLP-TS & Off & 0.0269 & 0.1441 & 0.1589 & -0.0009 & -0.0328 \\
+MLP-TS & Soft & 0.0240 & 0.1372 & 0.1210 & 0.0040 & -0.0616 \\
+MLP-TS & Hard & -0.1242 & -0.0002 & 0.0165 & 0.0023 & -0.0584 \\
+RFF-TS & Off & 0.0843 & 0.2015 & 0.1695 & 0.0012 & -0.0326 \\
+RFF-TS & Soft & 0.0848 & 0.1980 & 0.1795 & 0.0090 & -0.0607 \\
+RFF-TS & Hard & -0.0797 & 0.0442 & 0.0152 & 0.0012 & -0.0590 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Stability and support-safety metrics by method and support mode. Downward volatility is reported as improvement relative to mirror; OOD, jump, saturation, and support-violation metrics are absolute diagnostics.}
+\label{tab:stability_safety_metrics}
+\begin{tabular}{llrrrrr}
+\toprule
+Method & Support mode & Mean down. vol. $\Delta$ & Mean OOD & Mean jump & Saturation & Support viol. \\
+\midrule
+Mirror & Off & 0.0000 & 0.3884 & 0.0424 & 1.3\% & 1.3\% \\
+Mirror & Soft & 0.0000 & 0.3734 & 0.0393 & 0.8\% & 1.0\% \\
+Mirror & Hard & 0.0000 & 0.3815 & 0.0412 & 1.2\% & 1.2\% \\
+Linear-TS & Off & -1.8281 & 0.6449 & 0.0461 & 17.3\% & 93.0\% \\
+Linear-TS & Soft & -2.7017 & 0.6435 & 0.0456 & 14.3\% & 93.0\% \\
+Linear-TS & Hard & -7.7359 & 0.5502 & 0.0601 & 12.4\% & 0.0\% \\
+MLP-TS & Off & -0.2843 & 0.5324 & 0.0416 & 19.1\% & 65.9\% \\
+MLP-TS & Soft & -1.4318 & 0.5214 & 0.0418 & 16.3\% & 60.5\% \\
+MLP-TS & Hard & -0.7723 & 0.4116 & 0.0435 & 5.5\% & 0.0\% \\
+RFF-TS & Off & -0.6247 & 0.5625 & 0.0426 & 18.9\% & 76.1\% \\
+RFF-TS & Soft & -1.2996 & 0.5273 & 0.0407 & 20.3\% & 69.2\% \\
+RFF-TS & Hard & -1.1901 & 0.4159 & 0.0441 & 6.4\% & 0.0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Win-rate comparison statistics against the mirror baseline. Mirror rows are shown as the baseline and are therefore not assigned win rates.}
+\label{tab:win_rate_metrics}
+\begin{tabular}{llrrr}
+\toprule
+Method & Support mode & Slope win rate & Volatility win rate & Both win rate \\
+\midrule
+Mirror & Off & -- & -- & -- \\
+Mirror & Soft & -- & -- & -- \\
+Mirror & Hard & -- & -- & -- \\
+Linear-TS & Off & 43.3\% & 50.0\% & 16.7\% \\
+Linear-TS & Soft & 66.7\% & 46.7\% & 33.3\% \\
+Linear-TS & Hard & 50.0\% & 30.0\% & 23.3\% \\
+MLP-TS & Off & 50.0\% & 33.3\% & 13.3\% \\
+MLP-TS & Soft & 63.3\% & 36.7\% & 16.7\% \\
+MLP-TS & Hard & 50.0\% & 36.7\% & 10.0\% \\
+RFF-TS & Off & 53.3\% & 43.3\% & 16.7\% \\
+RFF-TS & Soft & 76.7\% & 36.7\% & 23.3\% \\
+RFF-TS & Hard & 53.3\% & 40.0\% & 16.7\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Primary Performance Outcomes}
+
+The strongest slope result was obtained by RFF-TS with soft support
+(mean slope $\Delta=0.0090$), which also achieved the highest slope win rate
+against mirror (76.7\%; Table~\ref{tab:win_rate_metrics}). This suggests that
+the nonlinear random-feature representation was most effective at producing a
+positive learning-like trend over the simulated session. RFF-TS also produced
+the largest endpoint improvements in the unconstrained and soft-support
+conditions (mean final laterality $\Delta=0.2015$ and $0.1980$, respectively;
+Table~\ref{tab:raw_endpoint_metrics}).
+
+The ablation results provide useful contrast. Linear-TS achieved strong endpoint
+and mean-laterality improvements, particularly in the off and hard support
+conditions, but its slope improvements were weaker and less consistent than
+RFF-TS. This pattern suggests that the linear controller could often maintain
+the trajectory in a favorable laterality range without reliably inducing the
+strongest positive session-level trend. MLP-TS, despite being more flexible and
+parameterized, did not clearly dominate the simpler Bayesian alternatives. Its
+soft-support slope improvement was positive, but its endpoint improvements were
+below RFF-TS and broadly similar to Linear-TS. In this limited-data online
+setting, added model flexibility alone was therefore insufficient to produce the
+best held-out performance.
+
+\subsection{Effect of Support Constraints}
+
+Support constraints changed the performance--safety tradeoff rather than simply
+improving every metric. The off-support condition gave controllers the greatest
+action freedom and often produced strong endpoint laterality, especially for
+RFF-TS. However, Table~\ref{tab:stability_safety_metrics} shows that off and
+soft modes also allowed high action-support violation rates for the learned
+controllers. This is expected in off mode and partly expected in soft mode,
+where unsupported actions are penalized but not forbidden.
+
+Hard support eliminated action-support violations for the learned controllers by
+construction, but this restriction also reduced performance for RFF-TS and
+MLP-TS relative to their off/soft endpoint results. One interpretation is that
+hard filtering made the action space safer but, in some folds, too restrictive
+for controllers that rely on exploration over a richer action set. Linear-TS was
+more robust under hard support in terms of final laterality, suggesting that a
+simpler linear policy may be less sensitive to the reduced action space. This
+does not mean hard support is universally better; rather, it indicates that
+constraint strength interacts with controller class.
+
+\subsection{Stability and Distributional Safety}
+
+The safety diagnostics in Table~\ref{tab:stability_safety_metrics} qualify the
+performance results. Mirror remained closest to the original data distribution,
+with the lowest OOD scores and low saturation rates. This is expected because
+mirror feedback most closely resembles the behavioral policy under which the
+training data were collected. Learned controllers improved laterality outcomes
+but typically moved farther from the training distribution, particularly in off
+and soft modes.
+
+The high action-support violation rates in off and soft modes are important.
+For example, Linear-TS and RFF-TS showed large support-violation rates when
+actions were not hard-filtered. These values do not automatically invalidate the
+performance improvements, but they indicate that some gains came from actions
+outside the local empirical support of the training data. Hard support removed
+these action violations, but OOD scores remained nonzero because OOD also
+includes context/state unfamiliarity. In other words, constraining actions does
+not guarantee that the resulting five-lag laterality trajectory remains fully
+in-distribution.
+
+Saturation and jump metrics provide an additional stability check. RFF-TS soft
+had the best slope improvement but also the highest saturation rate in the table
+(20.3\%), so its performance should be interpreted as a strong but not
+risk-free result. MLP-TS hard had lower OOD and saturation than its off/soft
+variants, but did not produce a meaningful endpoint improvement. These patterns
+support the broader conclusion that safety constraints improved some forms of
+distributional validity while sometimes limiting performance.
+
+\subsection{Consistency Across Held-Out Evaluations}
+
+Win rates complement the mean improvements by measuring how often a method beat
+mirror across held-out subject/seed evaluations. RFF-TS soft was the most
+consistent method on slope, winning 76.7\% of evaluations. Linear-TS soft also
+showed a relatively high slope win rate of 66.7\%, despite having a smaller
+mean slope improvement. This distinction is useful: mean improvements measure
+effect size, while win rates measure consistency.
+
+The volatility and both-win rates were more modest. No learned method won on
+both slope and volatility in a majority of held-out evaluations. This indicates
+that improving the laterality trajectory often came with tradeoffs in downward
+volatility. The results therefore support a nuanced interpretation: RFF-TS soft
+was the strongest controller for learning-like slope improvement, but no method
+simultaneously dominated all performance and stability objectives.
+
+\subsection{Reward Alignment and Limitations}
+
+Mean reward is reported as an internal objective diagnostic rather than as a
+primary scientific outcome. The reward function was stepwise and myopic, whereas
+laterality slope is a session-level aggregate. Because slope was not directly
+optimized at each step, it is unsurprising that reward did not perfectly track
+slope improvement. In exploratory checks, reward aligned more clearly with
+volatility and jump-related behavior than with slope, suggesting that it partly
+captured local smoothness and immediate laterality changes but was not a
+complete proxy for long-horizon learning.
+
+This limitation is important for interpreting the controller results. A method
+can achieve relatively favorable reward while failing to produce the strongest
+session-level slope, and a method can improve slope while incurring higher OOD
+or saturation. For this reason, the main conclusions are based on held-out
+performance and safety metrics rather than reward alone.
+
+\subsection{Summary of Findings}
+
+Taken together, Tables~\ref{tab:raw_endpoint_metrics}--\ref{tab:win_rate_metrics}
+show that RFF-TS with soft support provided the strongest evidence for
+learning-like improvement, achieving the highest mean slope improvement and the
+highest slope win rate. RFF-TS also achieved the best endpoint laterality under
+off and soft support. Linear-TS provided a useful ablation: it often improved
+mean and final laterality, including under hard support, but did not match
+RFF-TS on slope. MLP-TS did not provide clear gains over the simpler Bayesian
+controllers despite its additional flexibility.
+
+The support-mode analysis shows that hard constraints improved action validity
+but could reduce performance, while off and soft modes allowed stronger
+endpoint/slope outcomes at the cost of higher support violations and, in some
+cases, saturation. Overall, the results suggest that nonlinear Bayesian
+structure plus moderate support regularization offers the most promising
+tradeoff in this simulated neurofeedback setting, while overly restrictive
+constraints and increased model flexibility alone do not guarantee better
+held-out outcomes.

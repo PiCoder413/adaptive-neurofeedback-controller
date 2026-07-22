@@ -1,8 +1,12 @@
 # MLP Baseline Audit
 
-Decision: PASS_MAIN
+Historical audit decision: `PASS_MAIN` (functional adequacy checks passed).
 
-This decision is based on functional adequacy diagnostics, not on performance against RFF-TS.
+Final release status: audited, retained for provenance, and excluded from the
+final reported controller comparison.
+
+The historical decision is based on functional adequacy diagnostics, not on
+performance against RFF-TS. It is not the final method-inclusion decision.
 
 ## Flags
 

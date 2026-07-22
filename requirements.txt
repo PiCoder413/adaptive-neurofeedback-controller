@@ -1,7 +1,4 @@
 numpy
-scipy
 scikit-learn==1.7.0
 joblib
-h5py
 matplotlib
-optuna

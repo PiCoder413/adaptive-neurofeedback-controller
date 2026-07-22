@@ -273,10 +273,22 @@ def format_step(value):
     return "never" if value is None else str(value)
 
 
-def main():
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", default="results/linear_trace_audit_v1")
-    args = parser.parse_args()
+    parser.add_argument("--simulator-dir", default=exp.SIMULATOR_DIR)
+    parser.add_argument("--training-vector-dir", default=exp.TRAINING_VECTOR_DIR)
+    return parser.parse_args(argv)
+
+
+def configure_paths(args):
+    exp.SIMULATOR_DIR = args.simulator_dir
+    exp.TRAINING_VECTOR_DIR = args.training_vector_dir
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    configure_paths(args)
     out_dir = Path(args.output_dir)
     if out_dir.exists():
         raise SystemExit(f"Refusing to overwrite existing output folder: {out_dir}")
@@ -488,8 +500,8 @@ def main():
             "seed": SEED,
             "method": METHOD,
             "training_subjects": train_subjects,
-            "simulator_dir": exp.SIMULATOR_DIR,
-            "training_vector_dir": exp.TRAINING_VECTOR_DIR,
+            "simulator_dir": args.simulator_dir,
+            "training_vector_dir": args.training_vector_dir,
             "training_support_mode": "soft",
             "support_modes_evaluated": ["off", "soft"],
             "adaptation_modes": ["frozen", "online"],

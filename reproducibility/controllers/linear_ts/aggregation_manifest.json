@@ -1,0 +1,21 @@
+{
+  "curated_at": "2026-07-22",
+  "source_run": "results/main/final_linear_v2",
+  "source_input": "detailed_results.csv",
+  "source_row_count": 180,
+  "source_raw_sha256": "AC92B2F0E8AAE8751D69D4BB4BBC6C993E0FACD1E8B18DDE7DB0C760295E7135",
+  "curated_input_sha256": "489E206A1D2629A048D7A23199BFD4957042ED8829F6AF91827B9B506431285F",
+  "aggregation_script": "aggregate_results_v2.py",
+  "bootstrap_unit": "subject mean after averaging seeds within condition",
+  "bootstrap_resamples": 10000,
+  "bootstrap_seed": 20260731,
+  "ci_percentiles": [2.5, 97.5],
+  "ci_method": "numpy.percentile method=linear",
+  "finite_handling": "nonfinite metric values removed before seed and subject summaries",
+  "subject_count": 10,
+  "seeds": [42, 0, 1],
+  "support_modes": ["off", "soft", "hard"],
+  "evaluation_update_mode": "online",
+  "mirror_mode": "bounded",
+  "regeneration_check": "paper_tables.csv matched exactly after newline normalization"
+}

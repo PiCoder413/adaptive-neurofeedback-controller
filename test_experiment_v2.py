@@ -6,6 +6,8 @@ import numpy as np
 from final_experiment_v2 import make_bandit, representation_seed_for
 from aggregate_results_v2 import aggregate_subject_level
 from baseline_bandits import BayesianLinearThompsonBandit
+import linear_trace_audit
+from linear_trace_audit import configure_paths, parse_args as parse_linear_trace_args
 from rff_bandit import RFFThompsonBandit
 from simulation_core_v2 import (
     gp_std_original_units,
@@ -262,6 +264,30 @@ class ExperimentV2Tests(unittest.TestCase):
         self.assertEqual(rows[0]["test_count"], 79)
         self.assertEqual(rows[0]["rollout_start"], 704)
         self.assertEqual(rows[0]["rollout_horizon"], 79)
+
+    def test_linear_trace_cli_path_overrides(self):
+        args = parse_linear_trace_args(
+            [
+                "--output-dir",
+                "trace-output",
+                "--simulator-dir",
+                "simulators",
+                "--training-vector-dir",
+                "vectors",
+            ]
+        )
+        self.assertEqual(args.output_dir, "trace-output")
+        self.assertEqual(args.simulator_dir, "simulators")
+        self.assertEqual(args.training_vector_dir, "vectors")
+        original_simulator_dir = linear_trace_audit.exp.SIMULATOR_DIR
+        original_vector_dir = linear_trace_audit.exp.TRAINING_VECTOR_DIR
+        try:
+            configure_paths(args)
+            self.assertEqual(linear_trace_audit.exp.SIMULATOR_DIR, "simulators")
+            self.assertEqual(linear_trace_audit.exp.TRAINING_VECTOR_DIR, "vectors")
+        finally:
+            linear_trace_audit.exp.SIMULATOR_DIR = original_simulator_dir
+            linear_trace_audit.exp.TRAINING_VECTOR_DIR = original_vector_dir
 
 
 if __name__ == "__main__":

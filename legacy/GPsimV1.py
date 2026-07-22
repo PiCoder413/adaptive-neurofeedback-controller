@@ -1,3 +1,9 @@
+"""Historical simulator-training implementation.
+
+Not the authoritative V2 reproduction entry point. This file is preserved for
+provenance and retains historical paths, terminology, and run modes.
+"""
+
 # =============================================================================
 # GPsimV1.py - Gaussian Process Patient Simulator
 # =============================================================================

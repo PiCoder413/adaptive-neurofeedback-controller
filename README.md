@@ -1,42 +1,97 @@
 # Adaptive Neurofeedback Controller
 
-Research code for evaluating adaptive neurofeedback controllers against
-subject-specific Gaussian-process simulators. This repository supports a
-high-school research project and is not a clinical system or medical device.
+Research code for a simulation-based comparison of adaptive neurofeedback
+controllers in learned subject-specific Gaussian-process environments. The
+project evaluates whether contextual-bandit policies can improve simulated EEG
+laterality relative to bounded mirror feedback while tracking support and
+out-of-distribution behavior.
 
-The causal simulator input is:
+## Scope
+
+This is a high-school research project and a methods proof of concept. It is not
+a clinical system, medical device, prospective human study, or demonstration of
+a causal neurofeedback treatment effect. The GP environments learn an
+observational action-response relationship from temporally ordered data.
+
+The one-step simulator transition is modeled as:
 
 ```text
 [lat(t), lat(t-1), lat(t-2), lat(t-3), lat(t-4), NF_action(t)] -> lat(t+1)
 ```
 
-`final_experiment_v2.py` is the authoritative experiment runner. Scripts under
-`legacy/` are preserved for provenance and must not be used for new reported
-results.
+## Research Question
+
+How do RFF Thompson Sampling and Linear Thompson Sampling compare with bounded
+mirror feedback under Off, Soft, and Hard empirical-support constraints in
+held-out subject-specific simulations?
+
+## Methods
+
+- Subjects: `xp101` through `xp110`.
+- Controllers: RFF-TS and Linear-TS.
+- Baseline: bounded mirror feedback.
+- Support modes: Off, Soft, and Hard.
+- Seeds: `42`, `0`, and `1`.
+- Evaluation: leave one subject out, with two training episodes on each of the
+  nine non-held-out simulators and one held-out simulated evaluation episode.
+- Inference: average seeds within subject, then bootstrap the 10 subjects.
+
+MLP-TS was audited for functional adequacy but excluded from the final reported
+controller comparison. Its audit remains available as provenance.
+
+## Key Findings
+
+In the curated repository tables, RFF-TS has the largest mean-laterality
+improvement under Off and Soft support. Linear-TS retains more mean-laterality
+improvement under Hard support. These are simulation-based algorithmic results,
+not clinical findings.
+
+The corrected simulator audit shows much stronger one-step prediction than
+79-step recursive rollout fidelity. The targeted `xp101`, seed `42` Linear-TS
+trace confirms that Soft rewards and online posterior updates reach the
+controller, while selected actions remain identical because its score is affine
+in action and usually selects a grid endpoint.
+
+The historical adaptation package reproduces the manuscript's approximate RFF
+mean-laterality effect, but it lacks final-laterality fields. No corrected,
+subject-level final adaptation package was found locally, so adaptation
+provenance remains blocked rather than being presented as fully reproduced.
 
 ## Repository Map
 
-```text
-baseline_bandits.py       Linear-TS and bootstrapped MLP-TS controllers
-rff_bandit.py             RFF Thompson-sampling controller
-support_constraints.py    support diagnostics, filtering, and penalties
-simulation_core.py        shared original simulator helpers used by V2
-simulation_core_v2.py     reproducible V2 episode and RNG controls
-final_experiment_v2.py    checkpointable V2 LOOCV runner
-aggregate_results_v2.py   subject-level aggregation and bootstrap intervals
-adaptation_ablation.py    frozen-versus-online evaluation
-validate_simulators.py    one-step and corrected recursive-rollout validation
-mlp_baseline_audit.py     MLP viability audit
-linear_trace_audit.py     targeted Linear-TS trace audit
-results_explorer.py       local browser for generated result folders
-docs/                     experiment, dataset, audit, and result documentation
-legacy/                   superseded scripts retained for provenance
-```
+| Path | Status | Purpose |
+| --- | --- | --- |
+| `final_experiment_v2.py` | Authoritative | Checkpointable V2 LOOCV runner |
+| `aggregate_results_v2.py` | Authoritative | Subject-level aggregation and bootstrap intervals |
+| `simulation_core.py` | Authoritative dependency | GP loading and shared simulator helpers |
+| `simulation_core_v2.py` | Authoritative | V2 schedules, rollout, and RNG control |
+| `rff_bandit.py` | Authoritative | RFF Thompson Sampling |
+| `baseline_bandits.py` | Authoritative | Linear-TS and audited MLP-TS implementations |
+| `support_constraints.py` | Authoritative | Support diagnostics, penalties, and filtering |
+| `validate_simulators.py` | Validation | Matched one-step and corrected recursive-rollout audit |
+| `adaptation_ablation.py` | Supporting | Frozen-versus-online ablation runner |
+| `linear_trace_audit.py` | Audit | Targeted Linear-TS mechanism trace |
+| `mlp_baseline_audit.py` | Audit | MLP functional-adequacy audit |
+| `get_vectors_lagged.py` | Preprocessing | Historical feature-vector construction |
+| `legacy/` | Historical | Superseded scripts retained for provenance |
+
+## Evidence Map
+
+- RFF-TS: `reproducibility/controllers/rff_ts/`
+- Linear-TS: `reproducibility/controllers/linear_ts/`
+- Corrected simulator validation: `reproducibility/simulator_validation/`
+- Linear trace audit: `reproducibility/audits/linear_trace/`
+- MLP audit: `reproducibility/audits/mlp/`
+- Detailed provenance and open numerical conflicts:
+  `docs/RESULTS_PROVENANCE.md`
+
+The local ignored `results/` tree separates main, smoke, deprecated, incomplete,
+and diagnostic outputs. It is not itself the public evidence bundle.
 
 ## Environment
 
-The final V2 runs recorded Python 3.12.13 on 64-bit Windows. Create an isolated
-environment and install the declared dependencies:
+The final controller manifests record Python 3.12.13 on 64-bit Windows and
+scikit-learn 1.7.0. Create an isolated environment:
 
 ```powershell
 python -m venv .venv
@@ -45,39 +100,37 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
+Install `requirements-legacy.txt` only for historical preprocessing or tuning
+scripts.
+
 ## External Artifacts
 
-Raw EEG data, lagged feature vectors, and trained `.joblib` GP simulators are
-not stored in Git. The historical local defaults are retained in the scripts,
-but all active experiment and validation commands accept path overrides:
+Raw EEG data, lagged vectors, and trained GP models are not redistributed.
+Supply their locations through CLI options:
 
 ```powershell
 $simulators = "C:\path\to\gp_simulators"
 $vectors = "C:\path\to\lagged_feature_vectors"
 ```
 
-Expected simulator names are
-`gp_simulator_<subject>_rational_quadratic.joblib`. Expected vector names are
-`<subject>_X_vectors.npy`, `<subject>_y_targets.npy`, and optionally
-`<subject>_rest_seed_windows.npy` for subjects `xp101` through `xp110`.
+Expected vector names are `<subject>_X_vectors.npy`,
+`<subject>_y_targets.npy`, and optionally
+`<subject>_rest_seed_windows.npy`. Expected simulator names are
+`gp_simulator_<subject>_rational_quadratic.joblib`.
 
-See [docs/DATASET.md](docs/DATASET.md) for source-dataset documentation and
-[docs/EXPERIMENT_SPEC_V2.md](docs/EXPERIMENT_SPEC_V2.md) for the implemented
-experimental specification.
+## Synthetic Checks
 
-## Tests
-
-These checks use synthetic simulators and do not launch full LOOCV runs:
+These commands do not require research data or run full LOOCV:
 
 ```powershell
+python -m compileall .
 python test_experiment_v2.py
 python test_baselines.py
 ```
 
 ## Quick Experiment
 
-The quick mode uses two available subjects, seed 42, RFF/Linear controllers,
-and Off/Soft support:
+Quick mode uses two available subjects and seed `42`:
 
 ```powershell
 python final_experiment_v2.py `
@@ -87,10 +140,10 @@ python final_experiment_v2.py `
   --results-dir results\smoke\final_experiment_v2_quick
 ```
 
-## Full V2 Commands
+## Full Reproduction
 
-Full runs are expensive. Run methods into separate new folders so interrupted
-runs can resume safely and existing evidence is not overwritten.
+Full runs are expensive. Use new output folders so existing evidence is never
+overwritten.
 
 ```powershell
 python final_experiment_v2.py `
@@ -116,9 +169,16 @@ python final_experiment_v2.py `
   --results-dir results\main\final_linear_v2_reproduction
 ```
 
-## Validation And Audits
+Aggregate a completed package with the repository's documented configuration:
 
-Corrected simulator validation:
+```powershell
+python aggregate_results_v2.py `
+  --results-dir results\main\final_rff_v2_reproduction `
+  --bootstrap-resamples 10000 `
+  --bootstrap-seed 20260731
+```
+
+## Validation And Audits
 
 ```powershell
 python validate_simulators.py `
@@ -127,9 +187,6 @@ python validate_simulators.py `
   --output-dir results\main\simulator_validation_reproduction
 ```
 
-Corrected adaptation ablation, which should be run before publishing final
-adaptation metrics:
-
 ```powershell
 python adaptation_ablation.py `
   --simulator-dir $simulators `
@@ -137,42 +194,38 @@ python adaptation_ablation.py `
   --results-dir results\main\adaptation_ablation_reproduction
 ```
 
-Targeted audit commands and their scope are described in
-[docs/RESULTS.md](docs/RESULTS.md).
-
-## Results
-
-Generated results remain local and are grouped under:
-
-- `results/main`: completed primary evidence.
-- `results/requires_rerun`: stale or incomplete outputs.
-- `results/smoke`: quick and partial checks.
-- `results/deprecated`: superseded outputs retained for provenance.
-
-Run the local explorer with:
+The adaptation command is provided for future provenance completion; it was not
+run during repository cleanup.
 
 ```powershell
-python results_explorer.py --results-dir results
+python linear_trace_audit.py `
+  --simulator-dir $simulators `
+  --training-vector-dir $vectors `
+  --output-dir results\main\linear_trace_audit_reproduction
 ```
 
-Only reviewed manifests, final tables, and audit summaries should be included
-in a future reproducibility release. Full traces, model files, feature vectors,
-and duplicated schedules remain outside Git.
+## Results Provenance
 
-## Known Limitations
+The checked-in controller tables regenerate exactly from their curated detailed
+CSV files using 10,000 subject-bootstrap resamples, seed `20260731`, and NumPy's
+linear percentile method. Some manuscript confidence intervals differ from
+these tables, and the manuscript-side generation configuration was not found.
+Both claims are preserved and the mismatch is documented in
+`docs/RESULTS_PROVENANCE.md`; no paper value was silently replaced.
 
-- `GPsimV1.py` preserves the historical GP training implementation, but its
-  selected all-subject mode currently has model-saving disabled. Do not present
-  it as a working end-to-end simulator reproduction command until repaired.
-- `results/requires_rerun/adaptation_ablation_v2` predates final-laterality
-  output fields and is not the final adaptation artifact.
-- Linear-TS uses an affine action score, so its grid argmax is generally an
-  endpoint selected by the sampled action-coefficient sign.
-- Dataset access and redistribution remain subject to the source dataset's
-  terms and the project's research oversight requirements.
+## Limitations
+
+- GP environments are learned from observational data and recursive rollout
+  fidelity is limited.
+- Support constraints measure empirical training support, not clinical safety.
+- The adaptation artifact is incomplete for final laterality.
+- The Linear mechanism audit covers one representative fold and seed; it checks
+  implementation behavior rather than proving that every fold has the same
+  trajectory.
+- Raw data and trained GP models are external to the repository.
 
 ## Citation And License
 
-Citation metadata and a software license must be added after confirming the
-author name, project title, and school or institutional ownership requirements.
-Until then, no reuse license is granted by this repository.
+Formal citation metadata and a software license require mentor or institutional
+confirmation. Until a license is selected, the repository grants no general
+reuse license. See `docs/RELEASE_METADATA_CHECKLIST.md`.

@@ -1,0 +1,21 @@
+{
+  "curated_at": "2026-07-22",
+  "source_run": "results/main/final_rff_v2",
+  "source_input": "detailed_results.csv",
+  "source_row_count": 180,
+  "source_raw_sha256": "39663C0947812BEA88D639B0D9C7181B62C15C5C5EC3B2772892A2FF4777B6C9",
+  "curated_input_sha256": "D1BC961056023E8BDE3609B0F8EA8F7885308F302EABC5E64DF0896E512C59C3",
+  "aggregation_script": "aggregate_results_v2.py",
+  "bootstrap_unit": "subject mean after averaging seeds within condition",
+  "bootstrap_resamples": 10000,
+  "bootstrap_seed": 20260731,
+  "ci_percentiles": [2.5, 97.5],
+  "ci_method": "numpy.percentile method=linear",
+  "finite_handling": "nonfinite metric values removed before seed and subject summaries",
+  "subject_count": 10,
+  "seeds": [42, 0, 1],
+  "support_modes": ["off", "soft", "hard"],
+  "evaluation_update_mode": "online",
+  "mirror_mode": "bounded",
+  "regeneration_check": "paper_tables.csv matched exactly after newline normalization"
+}
