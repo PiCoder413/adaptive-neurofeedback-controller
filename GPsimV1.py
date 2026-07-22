@@ -46,7 +46,7 @@ BASE_PATH = r"C:\Users\bhara\OneDrive\Desktop\ISEF data visuals\task_feature_vec
 SUBJECTS = [f"xp10{i}" for i in range(1, 10)] + ["xp110"]
 
 # Training/test split ratio (80% train, 20% test recommended for larger datasets)
-TRAIN_TEST_SPLIT = 0.8
+TRAIN_TEST_SPLIT = 0.9
 
 # Random seed for reproducibility
 RANDOM_SEED = 42

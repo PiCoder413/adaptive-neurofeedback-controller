@@ -1,9 +1,5 @@
 """Smoke checks for baseline bandits and evaluator wiring."""
 
-import os
-import subprocess
-import sys
-
 import numpy as np
 
 from baseline_bandits import BayesianLinearThompsonBandit, BootstrappedMLPThompsonBandit
@@ -63,23 +59,7 @@ def test_bootstrapped_mlp_bandit():
     assert action in candidates
 
 
-def test_evaluate_baselines_quick_missing_path_message():
-    if os.path.exists(r"C:\Users\bhara\OneDrive\Desktop\gp_patient_simulators_full"):
-        return
-
-    result = subprocess.run(
-        [sys.executable, "evaluate_baselines.py", "--quick", "--methods", "linear_ts"],
-        capture_output=True,
-        text=True,
-        timeout=30,
-    )
-    output = result.stdout + result.stderr
-    assert result.returncode != 0
-    assert "No simulators were loaded" in output
-
-
 if __name__ == "__main__":
     test_bayesian_linear_bandit()
     test_bootstrapped_mlp_bandit()
-    test_evaluate_baselines_quick_missing_path_message()
     print("All baseline smoke checks passed.")

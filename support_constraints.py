@@ -1,3 +1,5 @@
+"""Training-support diagnostics, action filtering, and reward penalties."""
+
 from dataclasses import dataclass
 
 import numpy as np

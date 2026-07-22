@@ -28,8 +28,9 @@ ENV/
 .vscode/
 .idea/
 
-# Generated experiment outputs
-results/
+# Generated experiment outputs. Keep only the classification guide in Git.
+results/*
+!results/README.md
 final_results/
 baseline_results.csv
 baseline_summary.csv
@@ -50,3 +51,6 @@ adaptive_neurofeedback_*outputs/
 *.png
 *.pdf
 *.svg
+
+# Local agent configuration
+.agents/

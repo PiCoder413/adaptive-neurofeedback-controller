@@ -43,16 +43,27 @@ class BayesianLinearThompsonBandit:
         action_high=0.50,
         action_bins=50,
         include_bias=True,
+        random_state=None,
     ):
         self.prior_var = prior_var
         self.noise_var = noise_var
         self.exploration_scale = exploration_scale
         self.actions = np.linspace(action_low, action_high, action_bins)
         self.include_bias = include_bias
+        self.rng = None
+        self.set_random_state(random_state)
 
         self.mu = None
         self.Sigma = None
         self.dim_x = None
+
+    def set_random_state(self, random_state):
+        if random_state is None:
+            self.rng = None
+        elif isinstance(random_state, np.random.Generator):
+            self.rng = random_state
+        else:
+            self.rng = np.random.default_rng(random_state)
 
     def _initialize(self, dim_x):
         self.dim_x = dim_x
@@ -89,7 +100,10 @@ class BayesianLinearThompsonBandit:
 
         Phi = self._phi_batch(context, actions)
         cov = self.exploration_scale * self.Sigma + 1e-9 * np.eye(len(self.mu))
-        beta_tilde = np.random.multivariate_normal(self.mu, cov)
+        if self.rng is None:
+            beta_tilde = np.random.multivariate_normal(self.mu, cov)
+        else:
+            beta_tilde = self.rng.multivariate_normal(self.mu, cov)
         return float(actions[np.argmax(Phi @ beta_tilde)])
 
     def update(self, context, action, reward):

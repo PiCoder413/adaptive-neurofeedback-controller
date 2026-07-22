@@ -1,46 +1,26 @@
-# =============================================================================
-# get_vectors_lagged.py - Data Preprocessing Module
-# =============================================================================
-# PURPOSE: Extract lagged feature vectors from EEG neurofeedback data for GP training
-# 
-# This script processes raw EEG data from neurofeedback experiments and creates
-# properly structured training data where:
-#   - Input (X): [lat(t), lat(t-1), lat(t-2), lat(t-3), lat(t-4), NF(t)]
-#   - Target (y): lat(t+1)
-# 
-# KEY DESIGN DECISIONS:
-#   1. CAUSALITY PRESERVED: We predict FUTURE laterality from CURRENT/PAST values
-#   2. LAG FEATURES: Include 5 time steps of history to capture temporal dynamics
-#   3. REST PERIOD SEEDING: Use rest block data to initialize lags for first task points
-#   4. BLOCK STRUCTURE: Each block = 40s total (20s rest + 20s task) at 4Hz sampling
-#
-# OUTPUT: NumPy arrays saved as .npy files for each subject + combined dataset
-# =============================================================================
+"""Build causal lagged vectors and block-start rest windows from EEG data.
+
+Each row maps five current/past laterality values and NF(t) to lat(t+1).
+The script writes per-subject arrays plus an optional combined dataset.
+"""
 
 import os
 import h5py
 import numpy as np
 
 
-# =============================================================================
-# CONFIGURATION SECTION
-# =============================================================================
-# Directory containing raw .mat data files from the experiment
+# Historical local defaults used to produce the project feature vectors.
 BASE_PATH = r"C:\Users\bhara\Downloads"
 
-# List of all subject IDs in the study (xp101-xp109, xp110)
 SUBJECTS = [f"xp10{i}" for i in range(1, 10)] + ["xp110"]
 
-# Output directory for processed feature vectors (FIXED version with correct causality)
 OUTPUT_DIR = "task_feature_vectors_lagged_FIXED"
 
-# Data keys from HDF5 files - these match the actual variable names in the .mat files
-# NOTE: dataset_README.md had incorrect names; code uses these correct keys:
+# The source dataset documentation uses different names; these are the keys in the files.
 KEY_LEFT = 'filtpower_left'    # Filtered power from left motor cortex
 KEY_RIGHT = 'filtpower_right'  # Filtered power from right motor cortex  
 KEY_NF = 'nf_laterality'       # Neurofeedback signal provided to subject
 
-# Experimental timing parameters
 BLOCK_DURATION = 40   # Total block length: 40 seconds (20s rest + 20s task)
 TASK_DURATION = 20    # Task period only: 20 seconds
 N_BLOCKS = 10         # Number of blocks per session

@@ -1,3 +1,5 @@
+"""Shared simulator loading, reward, metric, and legacy episode helpers."""
+
 import os
 from collections import deque
 
