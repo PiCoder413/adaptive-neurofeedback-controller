@@ -243,17 +243,31 @@ def run(args):
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--config",
+        default=None,
+        help="Use the isolated final-rerun-v3 adaptation path.",
+    )
     parser.add_argument("--quick", action="store_true")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--results-dir", default=None)
     parser.add_argument("--seeds", nargs="+", type=int, default=None)
     parser.add_argument("--simulator-dir", default=exp.SIMULATOR_DIR)
     parser.add_argument("--training-vector-dir", default=exp.TRAINING_VECTOR_DIR)
+    parser.add_argument("--allow-dirty", action="store_true")
     return parser.parse_args()
 
 
 def main():
-    run(parse_args())
+    args = parse_args()
+    if args.config:
+        from adaptation_rerun_v3 import run as run_adaptation_v3
+
+        if not args.results_dir:
+            raise SystemExit("--results-dir is required with --config")
+        run_adaptation_v3(args)
+        return
+    run(args)
 
 
 if __name__ == "__main__":

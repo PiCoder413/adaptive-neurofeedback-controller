@@ -3,6 +3,9 @@
 This directory contains compact, reviewed evidence suitable for version
 control. Source run directories remain in the ignored local `results/` tree.
 
+Final-rerun-v3 outputs are written to new versioned directories. Existing V2
+outputs are preserved unchanged for provenance and comparison.
+
 ## Included
 
 - `controllers/rff_ts`: complete RFF-TS detailed results, diagnostics,
@@ -17,6 +20,8 @@ control. Source run directories remain in the ignored local `results/` tree.
   `xp101`, seed `42` mechanism audit.
 - `audits/mlp`: MLP functional-audit evidence. MLP is not part of the final
   reported controller comparison.
+- `historical_v2`: a compact path-and-hash map for intentionally preserved V2
+  evidence, without duplicating large numerical packages.
 
 ## Not Included
 
@@ -32,3 +37,6 @@ differences.
 
 Machine-specific paths are redacted in curated manifests. Supply external paths
 through the active scripts' CLI arguments.
+
+Future v3 compact evidence is created only after the rerun by
+`scripts/package_reproducibility_v3.py`; it does not overwrite this bundle.

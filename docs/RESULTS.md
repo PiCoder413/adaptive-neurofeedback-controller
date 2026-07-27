@@ -1,5 +1,10 @@
 # Result Status
 
+All numerical tables in this document are previous V2 or supporting-audit
+evidence. Final-rerun-v3 outputs are written to new versioned directories.
+Existing V2 outputs are preserved unchanged for provenance and comparison. No
+final-rerun-v3 empirical result exists yet.
+
 ## Reported Controller Comparison
 
 The final reported comparison contains RFF-TS, Linear-TS, bounded mirror
@@ -104,3 +109,7 @@ should not be interpreted as a missing final baseline.
 The deprecated `simulator_validation_v2_final` used only 72 rollout steps. The
 deprecated `final_experiment_20260528_135138` includes an earlier MLP-inclusive
 comparison and is not the V2 result source.
+
+Future v3 packages are reserved below `results/final_rerun_v3/`. Their rounded
+frozen configuration and corrected block-aware metric do not alter the
+historical values above.

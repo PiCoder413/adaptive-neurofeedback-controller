@@ -7,6 +7,11 @@ The repository is prepared for mentor review on branch
 corrected simulator validation, and targeted audits are organized and tested.
 No controller was retuned and no full LOOCV experiment was rerun during cleanup.
 
+The prospective correction is prepared on `codex/final-rerun-v3`.
+Final-rerun-v3 outputs are written to new versioned directories. Existing V2
+outputs are preserved unchanged for provenance and comparison. No v3 full run
+or manuscript-number replacement is part of the implementation commit.
+
 ## Complete
 
 - Final RFF-TS and Linear-TS packages cover 10 subjects, three seeds, and three
@@ -61,6 +66,9 @@ and Linear-TS update behavior.
 - Experiment: `final_experiment_v2.py`
 - Aggregation: `aggregate_results_v2.py`
 - Specification: `docs/EXPERIMENT_SPEC_V2.md`
+- Frozen v3 specification: `docs/FINAL_RERUN_SPEC.md`
+- V3 runbook: `docs/FINAL_RERUN_RUNBOOK.md`
+- Historical package map: `docs/HISTORICAL_RESULTS_MAP.md`
 - Controller evidence: `reproducibility/controllers/rff_ts/` and
   `reproducibility/controllers/linear_ts/`
 - Simulator evidence: `reproducibility/simulator_validation/`

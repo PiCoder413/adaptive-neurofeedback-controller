@@ -1,0 +1,96 @@
+{
+  "experiment_version": "final-rerun-v3",
+  "metric_schema_version": "block-aware-downward-variation-v1",
+  "n_rff_features": 100,
+  "kernel": "rational_quadratic",
+  "lengthscale": 0.5,
+  "prior_variance": 1.0,
+  "observation_noise_variance": 0.01,
+  "train_exploration_scale": 1.0,
+  "evaluation_exploration_scale": 0.1,
+  "negative_change_reward_weight": 2.5,
+  "training_episodes_per_nonheldout_subject": 2,
+  "action_low": -0.7,
+  "action_high": 0.5,
+  "action_bins": 50,
+  "seeds": [
+    42,
+    0,
+    1
+  ],
+  "subjects": [
+    "xp101",
+    "xp102",
+    "xp103",
+    "xp104",
+    "xp105",
+    "xp106",
+    "xp107",
+    "xp108",
+    "xp109",
+    "xp110"
+  ],
+  "methods": [
+    "rff_ts",
+    "linear_ts"
+  ],
+  "baseline": "bounded_mirror",
+  "support_modes": [
+    "off",
+    "soft",
+    "hard"
+  ],
+  "evaluation_update_mode": "online",
+  "adaptation_support_mode": "soft",
+  "adaptation_modes": [
+    "online",
+    "frozen"
+  ],
+  "rest_seed_mode": "balanced_permutation",
+  "simulator_noise_enabled": true,
+  "bootstrap_resamples": 10000,
+  "bootstrap_seed": 20260731,
+  "percentile_method": "linear",
+  "bootstrap_unit": "subject",
+  "seed_aggregation": "average_within_subject_before_bootstrap",
+  "n_blocks": 10,
+  "block_steps": 79,
+  "lag_depth": 5,
+  "expected_finite_transitions_per_subject": 783,
+  "simulator_kernel": "rational_quadratic",
+  "support": {
+    "k_neighbors": 50,
+    "action_percentiles": [
+      5,
+      95
+    ],
+    "min_valid_actions": 3,
+    "fallback_to_global": true,
+    "lambda_ood": 0.05,
+    "lambda_jump": 0.1,
+    "lambda_saturation": 0.1,
+    "lambda_action_change": 0.0,
+    "saturation_percentiles": [
+      5,
+      95
+    ],
+    "jump_percentile": 95,
+    "hard_action_filter": true,
+    "diagnostic_logging": true
+  },
+  "outcomes": {
+    "primary": [
+      "mean_laterality_improvement"
+    ],
+    "secondary": [
+      "downward_variation_improvement"
+    ],
+    "exploratory": [
+      "slope_improvement",
+      "final_laterality_improvement",
+      "positive_subject_counts",
+      "support_ood_diagnostics",
+      "subject_influence"
+    ]
+  }
+}

@@ -533,6 +533,11 @@ def run_final_experiment_v2(args, simulators):
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--config",
+        default=None,
+        help="Use the isolated final-rerun-v3 path when a config is supplied.",
+    )
     parser.add_argument("--evaluation-update-mode", choices=EVALUATION_UPDATE_MODES, default="online")
     parser.add_argument("--mirror-mode", choices=MIRROR_MODES, default="bounded")
     parser.add_argument("--rest-seed-mode", choices=REST_SEED_MODES, default="balanced_permutation")
@@ -546,6 +551,7 @@ def parse_args():
     parser.add_argument("--results-dir", default=None)
     parser.add_argument("--simulator-dir", default=SIMULATOR_DIR)
     parser.add_argument("--training-vector-dir", default=TRAINING_VECTOR_DIR)
+    parser.add_argument("--allow-dirty", action="store_true")
     return parser.parse_args()
 
 
@@ -567,7 +573,15 @@ def resolve_args(args):
 
 
 def main():
-    args = resolve_args(parse_args())
+    args = parse_args()
+    if args.config:
+        from final_rerun_v3 import run as run_final_rerun_v3
+
+        if not args.results_dir:
+            raise SystemExit("--results-dir is required with --config")
+        run_final_rerun_v3(args)
+        return
+    args = resolve_args(args)
     simulators = load_simulators(
         SUBJECTS,
         args.simulator_dir,

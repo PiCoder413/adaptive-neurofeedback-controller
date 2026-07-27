@@ -488,7 +488,14 @@ def write_rollout_fix_summary(path, aggregate, old_source, old_aggregate):
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--config",
+        default=None,
+        help="Use the isolated final-rerun-v3 validation path.",
+    )
     parser.add_argument("--quick", action="store_true")
+    parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--allow-dirty", action="store_true")
     parser.add_argument("--output-dir", default="simulator_validation")
     parser.add_argument("--simulator-dir", default=SIMULATOR_DIR)
     parser.add_argument("--training-vector-dir", default=TRAINING_VECTOR_DIR)
@@ -498,6 +505,11 @@ def parse_args():
 
 def main():
     args = parse_args()
+    if args.config:
+        from simulator_validation_v3 import run as run_validation_v3
+
+        run_validation_v3(args)
+        return
     out_dir = Path(args.output_dir)
     subjects = args.subjects or SUBJECTS
     if args.quick:

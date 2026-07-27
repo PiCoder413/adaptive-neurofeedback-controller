@@ -1,5 +1,10 @@
 # Results Provenance
 
+Final-rerun-v3 outputs are written to new versioned directories. Existing V2
+outputs are preserved unchanged for provenance and comparison. The source
+branch/commit baseline, hashes, previous precise parameters, and package roles
+are frozen in `docs/HISTORICAL_RESULTS_MAP.md`.
+
 ## Status Definitions
 
 - **Authoritative**: a complete source-to-table chain is demonstrated for the
@@ -179,3 +184,11 @@ Its SHA-256 is
 Historical LaTeX result drafts derived from that predecessor are retained under
 `reproducibility/historical_results/pre_v2_tables/` and explicitly excluded
 from current evidence.
+
+## Prospective Final Rerun V3
+
+No v3 empirical result is reported here. The prospective run uses
+`configs/final_rerun_v3.json`, the block-aware nonnegative
+`downward_variation` metric, trace-level recomputation, versioned manifests, and
+new directories below `results/final_rerun_v3/`. Previous V2 and manuscript
+values are not replaced during implementation.

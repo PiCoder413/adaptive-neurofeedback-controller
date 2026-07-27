@@ -13,6 +13,10 @@ a clinical system, medical device, prospective human study, or demonstration of
 a causal neurofeedback treatment effect. The GP environments learn an
 observational action-response relationship from temporally ordered data.
 
+Final-rerun-v3 is prepared but has not been executed in this repository.
+Final-rerun-v3 outputs are written to new versioned directories. Existing V2
+outputs are preserved unchanged for provenance and comparison.
+
 The one-step simulator transition is modeled as:
 
 ```text
@@ -62,6 +66,9 @@ complete for reported outcomes with that explicit caveat.
 | Path | Status | Purpose |
 | --- | --- | --- |
 | `final_experiment_v2.py` | Authoritative | Checkpointable V2 LOOCV runner |
+| `final_rerun_v3.py` | Prospective | Isolated v3 path selected by the frozen config |
+| `metrics_v3.py` | Prospective | Block-aware downward-variation metric |
+| `configs/final_rerun_v3.json` | Frozen | V3 controller, support, evaluation, and aggregation configuration |
 | `aggregate_results_v2.py` | Authoritative | Subject-level aggregation and bootstrap intervals |
 | `simulation_core.py` | Authoritative dependency | GP loading and shared simulator helpers |
 | `simulation_core_v2.py` | Authoritative | V2 schedules, rollout, and RNG control |
@@ -83,6 +90,9 @@ complete for reported outcomes with that explicit caveat.
 - Adaptation ablation: `reproducibility/adaptation/`
 - Linear trace audit: `reproducibility/audits/linear_trace/`
 - MLP audit: `reproducibility/audits/mlp/`
+- Historical V2 map: `docs/HISTORICAL_RESULTS_MAP.md`
+- Frozen v3 specification and commands: `docs/FINAL_RERUN_SPEC.md` and
+  `docs/FINAL_RERUN_RUNBOOK.md`
 - Detailed provenance and open numerical conflicts:
   `docs/RESULTS_PROVENANCE.md`
 
@@ -145,6 +155,10 @@ python final_experiment_v2.py `
 
 Full runs are expensive. Use new output folders so existing evidence is never
 overwritten.
+
+The commands in this section reproduce the previous V2 configuration. Use
+`docs/FINAL_RERUN_RUNBOOK.md` for the corrected final-rerun-v3; its outputs are
+isolated below `results/final_rerun_v3/`.
 
 ```powershell
 python final_experiment_v2.py `
@@ -213,6 +227,12 @@ linear percentile method. Some manuscript confidence intervals differ from
 these tables, and the manuscript-side generation configuration was not found.
 Both claims are preserved and the mismatch is documented in
 `docs/RESULTS_PROVENANCE.md`; no paper value was silently replaced.
+
+The previous controller numbers remain historical results using preliminary
+tuned hyperparameters and the legacy flattened downward-volatility metric.
+Final-rerun-v3 freezes rounded parameters, uses a separately named block-aware
+downward-variation metric, and exports evaluation traces. Implementation does
+not change manuscript numbers.
 
 ## Limitations
 

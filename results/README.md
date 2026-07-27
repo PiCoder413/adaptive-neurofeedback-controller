@@ -1,5 +1,8 @@
 # Local Results
 
+Final-rerun-v3 outputs are written to new versioned directories. Existing V2
+outputs are preserved unchanged for provenance and comparison.
+
 Generated outputs are ignored by Git and grouped locally by evidence status:
 
 - `main/`: completed primary run packages and full local audits.
@@ -16,6 +19,26 @@ Generated outputs are ignored by Git and grouped locally by evidence status:
 - `linear_trace_audit_v1`: full targeted Linear trace.
 - `mlp_baseline_audit_full`: reviewed MLP functional audit; MLP is excluded
   from the final reported controller comparison.
+
+These are previous V2/supporting packages. Their preliminary tuned parameters
+and legacy flattened downward-volatility values remain historical evidence.
+
+## Reserved Final Rerun V3
+
+All future corrected outputs are isolated below `final_rerun_v3/`:
+
+- `rff_ts/`
+- `linear_ts/`
+- `adaptation/`
+- `simulator_validation/`
+- `aggregation/`
+- `audits/`
+- `quick_repro_a/`
+- `quick_repro_b/`
+- `logs/`
+
+V3 runners reject historical paths and nonempty incompatible package
+directories. There is no generic overwrite mode.
 
 ## Historical Adaptation Source
 

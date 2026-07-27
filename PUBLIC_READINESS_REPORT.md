@@ -5,6 +5,10 @@ Audit date: 2026-07-22
 No full controller experiment, adaptation experiment, or LOOCV job was run
 during this audit.
 
+Final-rerun-v3 outputs are written to new versioned directories. Existing V2
+outputs are preserved unchanged for provenance and comparison. The v3 pipeline
+is prospective; the numerical findings below remain V2/manuscript-era evidence.
+
 ## Checklist
 
 | Area | Status | Evidence or remaining action |
@@ -82,6 +86,10 @@ single manuscript configuration.
 - Smoke outputs under `results/smoke/`
 
 Nothing above was overwritten or deleted.
+
+`docs/HISTORICAL_RESULTS_MAP.md` records package hashes, previous precise
+preliminary tuned parameters, the legacy flattened downward-volatility
+definition, and intended v3 supersession status without moving these artifacts.
 
 ## Readiness Scores
 
