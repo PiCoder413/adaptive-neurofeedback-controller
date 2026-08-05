@@ -41,8 +41,10 @@ held-out subject-specific simulations?
   nine non-held-out simulators and one held-out simulated evaluation episode.
 - Inference: average seeds within subject, then bootstrap the 10 subjects.
 
-MLP-TS was audited for functional adequacy but excluded from the final reported
-controller comparison. Its audit remains available as provenance.
+MLP-TS passed functional-adequacy checks but is not included in the final V3
+comparison. Final-rerun-v3 was frozen to RFF-TS and Linear-TS as a release-scope
+decision; the repository does not treat MLP as broken. Its audit remains
+available as supporting provenance.
 
 ## Key Findings
 

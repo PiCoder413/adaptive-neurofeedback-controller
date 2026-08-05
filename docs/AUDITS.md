@@ -9,6 +9,8 @@ Audits support the release but are separate from the final controller comparison
 | Linear trace | Off versus Soft rewards and frozen versus online posterior behavior for `xp101`, seed `42` | `reproducibility/audits/linear_trace/` |
 | MLP functional audit | Functional-adequacy checks for the excluded MLP baseline | `reproducibility/audits/mlp/` |
 
-The MLP audit is retained because MLP was evaluated during development. MLP is
-not included in the final V3 controller comparison. The Linear trace is a
-targeted mechanism audit, not an all-subject result.
+MLP was evaluated during development and passed its functional-adequacy checks.
+It is not included in the final V3 comparison because V3 was frozen to RFF-TS
+and Linear-TS as a release-scope decision, not because the audit found MLP
+broken. The Linear trace is a targeted mechanism audit, not an all-subject
+result.
