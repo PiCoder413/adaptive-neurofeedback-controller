@@ -1,0 +1,45 @@
+{
+  "experiment_version": "final-rerun-v3",
+  "metric_schema_version": "block-aware-downward-variation-v1",
+  "config_sha256": "bfa42e43cb3553503b564a65bbc6e2e6c0b153f549b0c2bd358447c79908ba96",
+  "created_timestamp": "2026-08-01T19:05:17+00:00",
+  "git": {
+    "source_branch": "codex/final-rerun-v3",
+    "git_commit": "216f44af1e9e5d0c39bc43a39ff3a9355461667d",
+    "dirty_worktree": false,
+    "git_status": []
+  },
+  "sources": {
+    "rff": {
+      "directory": "results\\final_rerun_v3\\rff_ts",
+      "detailed_results_sha256": "984f4b2da83168561e1e2a4f7e19f682b3fdf40e5ccd192d7dccd25de8d026e6",
+      "evaluation_traces_sha256": "b3d909b75f57c22c1e77a099763c917065dbceb7a35e68872ca74df498709ed8"
+    },
+    "linear": {
+      "directory": "results\\final_rerun_v3\\linear_ts",
+      "detailed_results_sha256": "545df704c5eb42bc3899c371c1ff3f29d7494737aa175ac9c1a7dfa4f964b472",
+      "evaluation_traces_sha256": "39b53399c641a2e9baadab6b29e306a723950b1a25180cf1cb293dfd7272a930"
+    }
+  },
+  "packages": [
+    {
+      "method": "rff_ts",
+      "detailed_row_count": 180,
+      "trace_row_count": 142200,
+      "combination_count": 180,
+      "metric_recomputation": "exact within 1e-12",
+      "paired_environment_schedule": "passed"
+    },
+    {
+      "method": "linear_ts",
+      "detailed_row_count": 180,
+      "trace_row_count": 142200,
+      "combination_count": 180,
+      "metric_recomputation": "exact within 1e-12",
+      "paired_environment_schedule": "passed"
+    }
+  ],
+  "mirror_trace_equality_across_methods": "passed",
+  "no_block_boundary_reset_in_downward_variation": "passed",
+  "no_legacy_metric_presented_as_v3": "passed"
+}

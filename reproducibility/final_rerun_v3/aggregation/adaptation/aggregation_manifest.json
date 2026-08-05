@@ -1,0 +1,47 @@
+{
+  "experiment_version": "final-rerun-v3",
+  "metric_schema_version": "block-aware-downward-variation-v1",
+  "config_path": ".\\configs\\final_rerun_v3.json",
+  "config_sha256": "bfa42e43cb3553503b564a65bbc6e2e6c0b153f549b0c2bd358447c79908ba96",
+  "created_timestamp": "2026-08-01T19:04:01+00:00",
+  "git": {
+    "source_branch": "codex/final-rerun-v3",
+    "git_commit": "216f44af1e9e5d0c39bc43a39ff3a9355461667d",
+    "dirty_worktree": false,
+    "git_status": []
+  },
+  "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.1",
+    "operating_system": "Windows-11-10.0.26200-SP0",
+    "scipy": "1.18.0",
+    "scikit_learn": "1.7.0",
+    "joblib": "1.5.3"
+  },
+  "exact_command": "C:\\Users\\bhara\\OneDrive\\Desktop\\ai-ml\\research\\adaptive-neurofeedback-controller\\.venv\\Scripts\\python.exe aggregate_results_v3.py --config .\\configs\\final_rerun_v3.json --input-csv .\\results\\final_rerun_v3\\adaptation\\adaptation_detailed_results.csv --trace-csv .\\results\\final_rerun_v3\\adaptation\\evaluation_traces.csv --output-dir .\\results\\final_rerun_v3\\aggregation\\adaptation",
+  "source_detailed_results": [
+    {
+      "path": "results\\final_rerun_v3\\adaptation\\adaptation_detailed_results.csv",
+      "sha256": "6675f0419c204cfd6f531593b53d1bb02513702e51711cbfd5922bc7818a884f"
+    }
+  ],
+  "source_trace_packages": [
+    {
+      "path": "results\\final_rerun_v3\\adaptation\\evaluation_traces.csv",
+      "sha256": "dff9ff0309b6e08ea1a2c2240e54383ea9449aa4dcd5cd5700d833d1b2d8d79b"
+    }
+  ],
+  "aggregation": {
+    "seed_aggregation": "average_within_subject_before_bootstrap",
+    "bootstrap_unit": "subject",
+    "bootstrap_resamples": 10000,
+    "bootstrap_seed": 20260731,
+    "percentile_method": "linear"
+  },
+  "row_counts": {
+    "input": 60,
+    "subject_level": 20,
+    "summary": 8,
+    "leave_one_subject_out": 80
+  }
+}

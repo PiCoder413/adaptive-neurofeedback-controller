@@ -1,0 +1,210 @@
+{
+  "experiment_version": "final-rerun-v3",
+  "metric_schema_version": "block-aware-downward-variation-v1",
+  "config_sha256": "bfa42e43cb3553503b564a65bbc6e2e6c0b153f549b0c2bd358447c79908ba96",
+  "created_timestamp": "2026-08-05T05:57:37+00:00",
+  "trace_files_excluded": true,
+  "copied_file_count": 40,
+  "files": [
+    {
+      "path": "adaptation\\adaptation_detailed_results.csv",
+      "source_sha256": "6675f0419c204cfd6f531593b53d1bb02513702e51711cbfd5922bc7818a884f",
+      "copy_sha256": "6675f0419c204cfd6f531593b53d1bb02513702e51711cbfd5922bc7818a884f"
+    },
+    {
+      "path": "adaptation\\diagnostics_subject_seed.csv",
+      "source_sha256": "f86730247a1c61b4fe0890190746597bf55e4b65fb65cd925afca40c5e9fe4e0",
+      "copy_sha256": "f86730247a1c61b4fe0890190746597bf55e4b65fb65cd925afca40c5e9fe4e0"
+    },
+    {
+      "path": "adaptation\\manifest.json",
+      "source_sha256": "f1a2647a410a9ebdf10976377d71e2cb589ed4bc6b2ff48cc07d6ab3294fca1f",
+      "copy_sha256": "f1a2647a410a9ebdf10976377d71e2cb589ed4bc6b2ff48cc07d6ab3294fca1f"
+    },
+    {
+      "path": "adaptation\\posterior_snapshots.json",
+      "source_sha256": "3b16d55033330a4775b63488ac20f8d439c624e3d6c4c7a66d470598f4be6877",
+      "copy_sha256": "3b16d55033330a4775b63488ac20f8d439c624e3d6c4c7a66d470598f4be6877"
+    },
+    {
+      "path": "adaptation\\RUN_COMPLETE.json",
+      "source_sha256": "eb65eab5b60a42f0e9b1c82f24e9d25f4774e8bad0c4261af0d216c5712ba570",
+      "copy_sha256": "eb65eab5b60a42f0e9b1c82f24e9d25f4774e8bad0c4261af0d216c5712ba570"
+    },
+    {
+      "path": "aggregation\\adaptation\\aggregation_manifest.json",
+      "source_sha256": "066127d91efb1f147af79036f4cfa4c554e9cacc0b1bddc473d0436a2e3f3ee0",
+      "copy_sha256": "066127d91efb1f147af79036f4cfa4c554e9cacc0b1bddc473d0436a2e3f3ee0"
+    },
+    {
+      "path": "aggregation\\adaptation\\leave_one_subject_out.csv",
+      "source_sha256": "f380b3409a6fde3e203131c122e393e393a297dd34d5747d824cc8a12c4d3eec",
+      "copy_sha256": "f380b3409a6fde3e203131c122e393e393a297dd34d5747d824cc8a12c4d3eec"
+    },
+    {
+      "path": "aggregation\\adaptation\\RUN_COMPLETE.json",
+      "source_sha256": "0aa2fe83fb827a5c27ec18f724577f62e525c61dc5e9dd2dc75c17cbf67ec2bf",
+      "copy_sha256": "0aa2fe83fb827a5c27ec18f724577f62e525c61dc5e9dd2dc75c17cbf67ec2bf"
+    },
+    {
+      "path": "aggregation\\adaptation\\subject_influence_summary.csv",
+      "source_sha256": "1ad361c1df4897e7f0bb866f25749794c2b519c9032920c3b68dc68318580f19",
+      "copy_sha256": "1ad361c1df4897e7f0bb866f25749794c2b519c9032920c3b68dc68318580f19"
+    },
+    {
+      "path": "aggregation\\adaptation\\subject_level_results.csv",
+      "source_sha256": "26374bfecfb30c5a327e986bacc4cbb768ff95981bd28d800b91625eb53a6519",
+      "copy_sha256": "26374bfecfb30c5a327e986bacc4cbb768ff95981bd28d800b91625eb53a6519"
+    },
+    {
+      "path": "aggregation\\adaptation\\summary_subject_level.csv",
+      "source_sha256": "9dc1ac8035004a0398c3981a58529f41b7154bdbf1db219dbd8db948f7b9d401",
+      "copy_sha256": "9dc1ac8035004a0398c3981a58529f41b7154bdbf1db219dbd8db948f7b9d401"
+    },
+    {
+      "path": "aggregation\\adaptation\\summary_subject_level.json",
+      "source_sha256": "6ea9400f11b38f1ecaa80fb22e5c045f5d211da00828bf363982dd1f5c8f3d67",
+      "copy_sha256": "6ea9400f11b38f1ecaa80fb22e5c045f5d211da00828bf363982dd1f5c8f3d67"
+    },
+    {
+      "path": "aggregation\\controllers\\aggregation_manifest.json",
+      "source_sha256": "62bffbfbc0318ce0d40467abc6b883b068ed7a95d0e3f96779819303c364ee2f",
+      "copy_sha256": "62bffbfbc0318ce0d40467abc6b883b068ed7a95d0e3f96779819303c364ee2f"
+    },
+    {
+      "path": "aggregation\\controllers\\leave_one_subject_out.csv",
+      "source_sha256": "758d0d6d3d6633c66753badf1500e59dfa0c3346f1a14ea28e74cab7eb1d641e",
+      "copy_sha256": "758d0d6d3d6633c66753badf1500e59dfa0c3346f1a14ea28e74cab7eb1d641e"
+    },
+    {
+      "path": "aggregation\\controllers\\RUN_COMPLETE.json",
+      "source_sha256": "1953bbd3da7128b62ebbcb55e6a39b2c6a9a4ffb78f600f7354069708f072c40",
+      "copy_sha256": "1953bbd3da7128b62ebbcb55e6a39b2c6a9a4ffb78f600f7354069708f072c40"
+    },
+    {
+      "path": "aggregation\\controllers\\subject_influence_summary.csv",
+      "source_sha256": "f20c13e57efd1195885eb557f86921eeff7bff407d92562755029ba64f94514b",
+      "copy_sha256": "f20c13e57efd1195885eb557f86921eeff7bff407d92562755029ba64f94514b"
+    },
+    {
+      "path": "aggregation\\controllers\\subject_level_results.csv",
+      "source_sha256": "a468cafb8a245b2cec3e914f110c80f91b318cc3d0b161b610efcf309f0b5eb5",
+      "copy_sha256": "a468cafb8a245b2cec3e914f110c80f91b318cc3d0b161b610efcf309f0b5eb5"
+    },
+    {
+      "path": "aggregation\\controllers\\summary_subject_level.csv",
+      "source_sha256": "4347bb433065fd8c9b401dd73729e2486a53c362380fe030e020d3e1753c50f4",
+      "copy_sha256": "4347bb433065fd8c9b401dd73729e2486a53c362380fe030e020d3e1753c50f4"
+    },
+    {
+      "path": "aggregation\\controllers\\summary_subject_level.json",
+      "source_sha256": "70abc8d577f568336176299c269bd7805d2206d7611fe35cbcd8145737f2b803",
+      "copy_sha256": "70abc8d577f568336176299c269bd7805d2206d7611fe35cbcd8145737f2b803"
+    },
+    {
+      "path": "audits\\consistency\\consistency_audit.json",
+      "source_sha256": "9ac2b73d63c66d607b0e22b6b4da70d90e4d58e989dd1c8ff52f26b0c1b9b4c8",
+      "copy_sha256": "9ac2b73d63c66d607b0e22b6b4da70d90e4d58e989dd1c8ff52f26b0c1b9b4c8"
+    },
+    {
+      "path": "audits\\consistency\\consistency_audit.txt",
+      "source_sha256": "095f574227bac099074e79e811ef3da5f8b749dd2ee9c5ec446ba66af18f80d3",
+      "copy_sha256": "095f574227bac099074e79e811ef3da5f8b749dd2ee9c5ec446ba66af18f80d3"
+    },
+    {
+      "path": "audits\\consistency\\RUN_COMPLETE.json",
+      "source_sha256": "dd7ba0da0816bb46124bc006890f8882898528732dd86065349f941043bc4524",
+      "copy_sha256": "dd7ba0da0816bb46124bc006890f8882898528732dd86065349f941043bc4524"
+    },
+    {
+      "path": "final_artifact_manifest.json",
+      "source_sha256": "27aaac82709b2d86a631807d31f9702cd4feca78ac7e5e710a436a2a6b642167",
+      "copy_sha256": "27aaac82709b2d86a631807d31f9702cd4feca78ac7e5e710a436a2a6b642167"
+    },
+    {
+      "path": "linear_ts\\detailed_results.csv",
+      "source_sha256": "545df704c5eb42bc3899c371c1ff3f29d7494737aa175ac9c1a7dfa4f964b472",
+      "copy_sha256": "545df704c5eb42bc3899c371c1ff3f29d7494737aa175ac9c1a7dfa4f964b472"
+    },
+    {
+      "path": "linear_ts\\diagnostics_subject_seed.csv",
+      "source_sha256": "a0f64920130728475525763cb8b746fa1f2f2da04c8a33abd9b6916c85f9280e",
+      "copy_sha256": "a0f64920130728475525763cb8b746fa1f2f2da04c8a33abd9b6916c85f9280e"
+    },
+    {
+      "path": "linear_ts\\manifest.json",
+      "source_sha256": "0f61d7d422077fbad7715573d296a602c132f6a2770919bf3ccc3d0d3a5b5bc2",
+      "copy_sha256": "0f61d7d422077fbad7715573d296a602c132f6a2770919bf3ccc3d0d3a5b5bc2"
+    },
+    {
+      "path": "linear_ts\\RUN_COMPLETE.json",
+      "source_sha256": "959d2a605435ea1d00184e44d500d8e2f8e248ce3080ab7486ca3ce07390be33",
+      "copy_sha256": "959d2a605435ea1d00184e44d500d8e2f8e248ce3080ab7486ca3ce07390be33"
+    },
+    {
+      "path": "rff_ts\\detailed_results.csv",
+      "source_sha256": "984f4b2da83168561e1e2a4f7e19f682b3fdf40e5ccd192d7dccd25de8d026e6",
+      "copy_sha256": "984f4b2da83168561e1e2a4f7e19f682b3fdf40e5ccd192d7dccd25de8d026e6"
+    },
+    {
+      "path": "rff_ts\\diagnostics_subject_seed.csv",
+      "source_sha256": "52a7beb97542fd3662f879568f0817aa50c339a4e16bc79f58719ef93476565f",
+      "copy_sha256": "52a7beb97542fd3662f879568f0817aa50c339a4e16bc79f58719ef93476565f"
+    },
+    {
+      "path": "rff_ts\\manifest.json",
+      "source_sha256": "2343c106879eb6a6ddb862f6b63e985eabba8c6c563f9fb1a279137edb0f9846",
+      "copy_sha256": "2343c106879eb6a6ddb862f6b63e985eabba8c6c563f9fb1a279137edb0f9846"
+    },
+    {
+      "path": "rff_ts\\RUN_COMPLETE.json",
+      "source_sha256": "747878e98a536f46457a2c82a76298cbf2929384a9ba618e0dcb802261ea7aee",
+      "copy_sha256": "747878e98a536f46457a2c82a76298cbf2929384a9ba618e0dcb802261ea7aee"
+    },
+    {
+      "path": "simulator_validation_reset_aware_v2\\aggregate_summary.csv",
+      "source_sha256": "185e0298fa9f6d57d3e017df4597a260441e4e629f56befb0c29d1bd7b15dd43",
+      "copy_sha256": "185e0298fa9f6d57d3e017df4597a260441e4e629f56befb0c29d1bd7b15dd43"
+    },
+    {
+      "path": "simulator_validation_reset_aware_v2\\aggregate_summary.json",
+      "source_sha256": "5fc331e17816c3453f6d7475513027cbf9ae5d5bb5e521d2e64ee86e1a9e65d3",
+      "copy_sha256": "5fc331e17816c3453f6d7475513027cbf9ae5d5bb5e521d2e64ee86e1a9e65d3"
+    },
+    {
+      "path": "simulator_validation_reset_aware_v2\\manifest.json",
+      "source_sha256": "9d48abed2201ade1ddb3a0b7d5ca6bc8bfeeb55a19ad10b210f508bdb554f8b9",
+      "copy_sha256": "9d48abed2201ade1ddb3a0b7d5ca6bc8bfeeb55a19ad10b210f508bdb554f8b9"
+    },
+    {
+      "path": "simulator_validation_reset_aware_v2\\one_step_metrics.csv",
+      "source_sha256": "5e7fdc690aab28cca721ed7b22a8f2bb92d72ce60260cbafe6b491d559253384",
+      "copy_sha256": "5e7fdc690aab28cca721ed7b22a8f2bb92d72ce60260cbafe6b491d559253384"
+    },
+    {
+      "path": "simulator_validation_reset_aware_v2\\rollout_fix_summary.txt",
+      "source_sha256": "0259accb6206e61f9a8029d0cd6a3ba9fcb215eeb51d66e9b35a9d4c4d56ba20",
+      "copy_sha256": "0259accb6206e61f9a8029d0cd6a3ba9fcb215eeb51d66e9b35a9d4c4d56ba20"
+    },
+    {
+      "path": "simulator_validation_reset_aware_v2\\rollout_metrics.csv",
+      "source_sha256": "e1cdcee2ed853550c61f05ba8dc7a17e4e3ac4fe092e6c4783f82230697871ee",
+      "copy_sha256": "e1cdcee2ed853550c61f05ba8dc7a17e4e3ac4fe092e6c4783f82230697871ee"
+    },
+    {
+      "path": "simulator_validation_reset_aware_v2\\RUN_COMPLETE.json",
+      "source_sha256": "d032ad109cf39bb7d5a2c1dae42c3bd878eed5ee9923b0d768d3c97dfaee5ac5",
+      "copy_sha256": "d032ad109cf39bb7d5a2c1dae42c3bd878eed5ee9923b0d768d3c97dfaee5ac5"
+    },
+    {
+      "path": "simulator_validation_reset_aware_v2\\subject_summary.csv",
+      "source_sha256": "6d66e96a7b380adb02ed42126c61fcc6b1351bbd545d1fff2550f8d2f9bec60a",
+      "copy_sha256": "6d66e96a7b380adb02ed42126c61fcc6b1351bbd545d1fff2550f8d2f9bec60a"
+    },
+    {
+      "path": "configs\\final_rerun_v3.json",
+      "source_sha256": "bfa42e43cb3553503b564a65bbc6e2e6c0b153f549b0c2bd358447c79908ba96",
+      "copy_sha256": "bfa42e43cb3553503b564a65bbc6e2e6c0b153f549b0c2bd358447c79908ba96"
+    }
+  ]
+}

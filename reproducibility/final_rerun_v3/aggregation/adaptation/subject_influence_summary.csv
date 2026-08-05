@@ -1,0 +1,9 @@
+experiment_version,metric_schema_version,method,support_mode,evaluation_update_mode,mirror_mode,metric,full_mean,minimum_leave_one_subject_out_mean,maximum_leave_one_subject_out_mean,most_influential_subject,largest_positive_responder,mean_after_removing_largest_positive_responder,effect_remains_positive_after_removing_largest
+final-rerun-v3,block-aware-downward-variation-v1,linear_ts,soft,online_minus_frozen,bounded,mean_laterality_improvement,0.0,0.0,0.0,xp101,xp101,0.0,False
+final-rerun-v3,block-aware-downward-variation-v1,linear_ts,soft,online_minus_frozen,bounded,downward_variation_improvement,0.0,0.0,0.0,xp101,xp101,0.0,False
+final-rerun-v3,block-aware-downward-variation-v1,linear_ts,soft,online_minus_frozen,bounded,slope_improvement,0.0,0.0,0.0,xp101,xp101,0.0,False
+final-rerun-v3,block-aware-downward-variation-v1,linear_ts,soft,online_minus_frozen,bounded,final_laterality_improvement,0.0,0.0,0.0,xp101,xp101,0.0,False
+final-rerun-v3,block-aware-downward-variation-v1,rff_ts,soft,online_minus_frozen,bounded,mean_laterality_improvement,0.02664337256819736,0.011937412088432789,0.029635350554083655,xp104,xp104,0.011937412088432789,True
+final-rerun-v3,block-aware-downward-variation-v1,rff_ts,soft,online_minus_frozen,bounded,downward_variation_improvement,1.4375694801456782,-0.24581262419343933,1.938951334337477,xp104,xp104,-0.24581262419343933,False
+final-rerun-v3,block-aware-downward-variation-v1,rff_ts,soft,online_minus_frozen,bounded,slope_improvement,0.009068229059249627,0.0031761544034326823,0.010068087284576834,xp104,xp104,0.0031761544034326823,True
+final-rerun-v3,block-aware-downward-variation-v1,rff_ts,soft,online_minus_frozen,bounded,final_laterality_improvement,0.10725105288578207,0.03836060304386412,0.11969204196994232,xp104,xp104,0.03836060304386412,True

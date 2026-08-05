@@ -1,0 +1,23 @@
+Simulator recursive-rollout indexing and block-reset fix
+
+Original bug: the held-out start was advanced from index 704 to the next 79-row block boundary, index 711, so only 72 held-out transitions were evaluated.
+First correction: rollout_start is set directly to train_count, and the recursive rollout runs through the end of the filtered transition arrays.
+Block-reset correction: when chronological continuity breaks inside the held-out rows, the recursive lag window is restored from that row's recorded block-initialization context before prediction.
+All 10 subjects used a 79-step rollout: True
+
+Corrected aggregate rollout metrics:
+mae: 0.273128038384
+rmse: 0.325558044947
+trajectory_correlation: 0.170193261136
+absolute_bias: 0.163828855785
+predicted_std: 0.0927181859679
+true_std: 0.258457749043
+
+Old aggregate rollout metrics:
+source: results\deprecated\simulator_validation_v2_final
+mae: 0.280622244642
+rmse: 0.331207809061
+trajectory_correlation: 0.174003371491
+absolute_bias: 0.175400668408
+predicted_std: 0.0701645304751
+true_std: 0.256071297797

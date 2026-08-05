@@ -1,0 +1,10 @@
+final-rerun-v3 consistency audit: PASS
+config_sha256: bfa42e43cb3553503b564a65bbc6e2e6c0b153f549b0c2bd358447c79908ba96
+expected combinations: PASS
+row counts and duplicates: PASS
+source hashes: PASS
+paired environment schedules: PASS
+mirror trace equality: PASS
+trace metric recomputation: PASS
+block-boundary exclusion: PASS
+legacy/new metric separation: PASS

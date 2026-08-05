@@ -1,0 +1,9 @@
+experiment_version,metric_schema_version,method,support_mode,evaluation_update_mode,mirror_mode,metric,n_subjects,mean,median,sample_sd,bootstrap_ci_low,bootstrap_ci_high,positive_subject_count,positive_subject_proportion
+final-rerun-v3,block-aware-downward-variation-v1,linear_ts,soft,online_minus_frozen,bounded,mean_laterality_improvement,10,0.0,0.0,0.0,0.0,0.0,0,0.0
+final-rerun-v3,block-aware-downward-variation-v1,linear_ts,soft,online_minus_frozen,bounded,downward_variation_improvement,10,0.0,0.0,0.0,0.0,0.0,0,0.0
+final-rerun-v3,block-aware-downward-variation-v1,linear_ts,soft,online_minus_frozen,bounded,slope_improvement,10,0.0,0.0,0.0,0.0,0.0,0,0.0
+final-rerun-v3,block-aware-downward-variation-v1,linear_ts,soft,online_minus_frozen,bounded,final_laterality_improvement,10,0.0,0.0,0.0,0.0,0.0,0,0.0
+final-rerun-v3,block-aware-downward-variation-v1,rff_ts,soft,online_minus_frozen,bounded,mean_laterality_improvement,10,0.02664337256819736,0.006123127722562373,0.0492413241885954,0.0047876812569584625,0.059395460995688716,9,0.9
+final-rerun-v3,block-aware-downward-variation-v1,rff_ts,soft,online_minus_frozen,bounded,downward_variation_improvement,10,1.4375694801456782,-0.01209801969980025,5.425030852724046,-0.7923597880731943,5.0516741943878,4,0.4
+final-rerun-v3,block-aware-downward-variation-v1,rff_ts,soft,online_minus_frozen,bounded,slope_improvement,10,0.009068229059249627,0.001197913418825156,0.019164697156867402,0.00123418399880581,0.02175822577558221,10,1.0
+final-rerun-v3,block-aware-downward-variation-v1,rff_ts,soft,online_minus_frozen,bounded,final_laterality_improvement,10,0.10725105288578207,0.009399062849939821,0.22736366217185475,0.01000971756443686,0.2602946399063527,8,0.8

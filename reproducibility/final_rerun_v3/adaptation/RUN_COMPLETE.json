@@ -1,0 +1,8 @@
+{
+  "experiment_version": "final-rerun-v3",
+  "metric_schema_version": "block-aware-downward-variation-v1",
+  "config_sha256": "bfa42e43cb3553503b564a65bbc6e2e6c0b153f549b0c2bd358447c79908ba96",
+  "git_commit": "216f44af1e9e5d0c39bc43a39ff3a9355461667d",
+  "run_id": "20260729T151731Z-bfa42e43cb35-ffcb6f4f",
+  "completed_timestamp": "2026-07-29T15:52:57+00:00"
+}

@@ -1,0 +1,55 @@
+{
+  "experiment_version": "final-rerun-v3",
+  "metric_schema_version": "block-aware-downward-variation-v1",
+  "config_path": ".\\configs\\final_rerun_v3.json",
+  "config_sha256": "bfa42e43cb3553503b564a65bbc6e2e6c0b153f549b0c2bd358447c79908ba96",
+  "created_timestamp": "2026-08-01T19:03:46+00:00",
+  "git": {
+    "source_branch": "codex/final-rerun-v3",
+    "git_commit": "216f44af1e9e5d0c39bc43a39ff3a9355461667d",
+    "dirty_worktree": false,
+    "git_status": []
+  },
+  "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.1",
+    "operating_system": "Windows-11-10.0.26200-SP0",
+    "scipy": "1.18.0",
+    "scikit_learn": "1.7.0",
+    "joblib": "1.5.3"
+  },
+  "exact_command": "C:\\Users\\bhara\\OneDrive\\Desktop\\ai-ml\\research\\adaptive-neurofeedback-controller\\.venv\\Scripts\\python.exe aggregate_results_v3.py --config .\\configs\\final_rerun_v3.json --input-csv .\\results\\final_rerun_v3\\rff_ts\\detailed_results.csv .\\results\\final_rerun_v3\\linear_ts\\detailed_results.csv --trace-csv .\\results\\final_rerun_v3\\rff_ts\\evaluation_traces.csv .\\results\\final_rerun_v3\\linear_ts\\evaluation_traces.csv --output-dir .\\results\\final_rerun_v3\\aggregation\\controllers",
+  "source_detailed_results": [
+    {
+      "path": "results\\final_rerun_v3\\rff_ts\\detailed_results.csv",
+      "sha256": "984f4b2da83168561e1e2a4f7e19f682b3fdf40e5ccd192d7dccd25de8d026e6"
+    },
+    {
+      "path": "results\\final_rerun_v3\\linear_ts\\detailed_results.csv",
+      "sha256": "545df704c5eb42bc3899c371c1ff3f29d7494737aa175ac9c1a7dfa4f964b472"
+    }
+  ],
+  "source_trace_packages": [
+    {
+      "path": "results\\final_rerun_v3\\rff_ts\\evaluation_traces.csv",
+      "sha256": "b3d909b75f57c22c1e77a099763c917065dbceb7a35e68872ca74df498709ed8"
+    },
+    {
+      "path": "results\\final_rerun_v3\\linear_ts\\evaluation_traces.csv",
+      "sha256": "39b53399c641a2e9baadab6b29e306a723950b1a25180cf1cb293dfd7272a930"
+    }
+  ],
+  "aggregation": {
+    "seed_aggregation": "average_within_subject_before_bootstrap",
+    "bootstrap_unit": "subject",
+    "bootstrap_resamples": 10000,
+    "bootstrap_seed": 20260731,
+    "percentile_method": "linear"
+  },
+  "row_counts": {
+    "input": 360,
+    "subject_level": 60,
+    "summary": 24,
+    "leave_one_subject_out": 240
+  }
+}

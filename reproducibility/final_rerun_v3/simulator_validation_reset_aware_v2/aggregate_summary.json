@@ -1,0 +1,10 @@
+{
+  "n_subjects": 10,
+  "all_rollout_horizons_79": true,
+  "mae": 0.2731280383841895,
+  "rmse": 0.32555804494659546,
+  "trajectory_correlation": 0.17019326113620717,
+  "absolute_bias": 0.16382885578511433,
+  "predicted_std": 0.09271818596787945,
+  "true_std": 0.25845774904290586
+}
