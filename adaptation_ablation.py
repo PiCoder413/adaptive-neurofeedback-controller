@@ -1,4 +1,4 @@
-"""Frozen versus online adaptation ablation for RFF-TS and Linear-TS."""
+"""Previous adaptation runner and compatibility entry point for V3."""
 
 import argparse
 import copy

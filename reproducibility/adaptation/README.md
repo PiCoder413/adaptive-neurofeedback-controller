@@ -1,6 +1,8 @@
 # Adaptation Ablation Evidence
 
-Status: complete with caveat for the outcomes reported in the manuscript.
+Status: preserved V2 package, complete with caveat for the outcomes reported in
+the manuscript. The current V3 adaptation package is under
+`reproducibility/final_rerun_v3/adaptation/`.
 
 ## Scope
 

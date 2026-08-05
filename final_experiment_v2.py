@@ -1,8 +1,11 @@
-"""Checkpointable V2 LOOCV experiment runner.
+"""Previous V2 LOOCV runner and compatibility implementation for V3.
 
 This runner preserves the original local paths and hyperparameters while adding
 balanced rest initialization, separated policy/environment randomness, explicit
 environment schedules, mirror reuse, and resumable fold-level outputs.
+
+Use ``final_rerun_v3.py`` for the current frozen experiment. V3 imports shared
+training helpers from this module to preserve the audited controller behavior.
 """
 
 import argparse

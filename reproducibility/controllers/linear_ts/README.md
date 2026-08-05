@@ -1,6 +1,7 @@
 # Linear-TS Controller Evidence
 
-Status: authoritative repository package for the final Linear-TS comparison.
+Status: preserved V2 package for the previous Linear-TS comparison. The current
+V3 package is under `reproducibility/final_rerun_v3/`.
 
 - Local source run: `results/main/final_linear_v2/`
 - Source detailed rows: 180, including matched mirror rows
@@ -30,5 +31,6 @@ were independently regenerated in
 `results/provenance_checks/linear_current_default` and matched
 `paper_tables.csv` exactly after newline normalization.
 
-See `aggregation_manifest.json` and `docs/RESULTS_PROVENANCE.md` for the open
-manuscript confidence-interval mismatch.
+See `aggregation_manifest.json` and
+`docs/historical/RESULTS_PROVENANCE_LEDGER.md` for the manuscript-era
+confidence-interval investigation.

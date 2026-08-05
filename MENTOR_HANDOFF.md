@@ -10,7 +10,8 @@ comparison, and no saved GP simulator was retrained.
 
 Full traces remain in ignored local result folders. Compact reviewed evidence
 is checked in under `reproducibility/final_rerun_v3/`. Previous V2 packages are
-preserved unchanged and mapped in `docs/HISTORICAL_RESULTS_MAP.md`.
+preserved unchanged and mapped in
+`docs/historical/HISTORICAL_RESULTS_MAP.md`.
 
 ## Verification
 

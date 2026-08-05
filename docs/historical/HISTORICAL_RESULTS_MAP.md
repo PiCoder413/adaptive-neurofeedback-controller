@@ -139,7 +139,8 @@ Aggregation averaged seeds within subject and condition, used subject means as
 the bootstrap unit, drew 10,000 bootstrap samples with seed `20260731`, and used
 NumPy's linear 2.5/97.5 percentile method. The manuscript-era confidence
 intervals and the reproducible repository intervals differ as documented in
-`docs/RESULTS_PROVENANCE.md`; neither set is replaced during implementation.
+`docs/historical/RESULTS_PROVENANCE_LEDGER.md`; neither set is replaced during
+implementation.
 
 ## Historical Stability Definition
 

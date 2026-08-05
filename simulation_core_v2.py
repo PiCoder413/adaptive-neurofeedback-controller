@@ -1,8 +1,11 @@
-"""V2 simulation controls for reproducible adaptive-neurofeedback experiments.
+"""Reproducible simulation controls shared by the V2 and V3 runners.
 
 Legacy callers should continue using ``simulation_core.py`` unchanged.  This
 module adds explicit rest schedules, simulator-noise schedules, separated random
 generators, and optional frozen held-out updates for the V2 runners.
+
+The historical filename is retained because current V3 code imports this
+audited implementation directly.
 """
 
 import hashlib

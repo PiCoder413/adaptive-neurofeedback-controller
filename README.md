@@ -65,37 +65,38 @@ methods under Soft support. RFF-TS online-minus-frozen mean laterality is
 
 | Path | Status | Purpose |
 | --- | --- | --- |
-| `final_experiment_v2.py` | Authoritative | Checkpointable V2 LOOCV runner |
-| `final_rerun_v3.py` | Authoritative | Isolated v3 path selected by the frozen config |
-| `metrics_v3.py` | Authoritative | Block-aware downward-variation metric |
-| `configs/final_rerun_v3.json` | Frozen | V3 controller, support, evaluation, and aggregation configuration |
-| `aggregate_results_v3.py` | Authoritative | V3 subject-level aggregation and bootstrap intervals |
-| `simulation_core.py` | Authoritative dependency | GP loading and shared simulator helpers |
-| `simulation_core_v2.py` | Authoritative | V2 schedules, rollout, and RNG control |
-| `rff_bandit.py` | Authoritative | RFF Thompson Sampling |
-| `baseline_bandits.py` | Authoritative | Linear-TS and audited MLP-TS implementations |
-| `support_constraints.py` | Authoritative | Support diagnostics, penalties, and filtering |
-| `validate_simulators.py` | Validation | Matched one-step and corrected recursive-rollout audit |
-| `adaptation_ablation.py` | Supporting | Frozen-versus-online ablation runner |
-| `linear_trace_audit.py` | Audit | Targeted Linear-TS mechanism trace |
-| `mlp_baseline_audit.py` | Audit | MLP functional-adequacy audit |
-| `get_vectors_lagged.py` | Preprocessing | Historical feature-vector construction |
+| `final_rerun_v3.py` | Current | Final V3 controller runner |
+| `adaptation_rerun_v3.py` | Current | Final V3 frozen-versus-online runner |
+| `aggregate_results_v3.py` | Current | V3 aggregation and subject-influence analysis |
+| `validate_simulators.py --config ...` | Current | V3 simulator-validation command |
+| `configs/final_rerun_v3.json` | Frozen | V3 experiment configuration |
+| `metrics_v3.py` | Current | Block-aware downward-variation metric |
+| `final_experiment_v2.py` | Compatibility | Previous V2 runner and shared implementation used by V3 |
+| `simulation_core.py` | Shared | Simulator loading, rewards, metrics, and legacy helpers |
+| `simulation_core_v2.py` | Shared | Reproducible schedules, rollout, and RNG controls used by V3 |
+| `rff_bandit.py`, `baseline_bandits.py` | Shared | Controller implementations |
+| `support_constraints.py` | Shared | Support diagnostics, penalties, and filtering |
 | `legacy/` | Historical | Superseded scripts retained for provenance |
+
+For current experiments, use `final_rerun_v3.py` and the commands in
+`docs/FINAL_RERUN_RUNBOOK.md`. Files containing `v2` in their names remain at
+the repository root only when they are active compatibility dependencies or
+reproduce the previous configuration; they are not competing V3 entry points.
 
 ## Evidence Map
 
+- Documentation index: `docs/README.md`
 - Final V3 compact package: `reproducibility/final_rerun_v3/`
-- RFF-TS: `reproducibility/controllers/rff_ts/`
-- Linear-TS: `reproducibility/controllers/linear_ts/`
-- Corrected simulator validation: `reproducibility/simulator_validation/`
-- Adaptation ablation: `reproducibility/adaptation/`
+- Previous V2 controller evidence: `reproducibility/controllers/`
+- Supporting simulator and adaptation evidence: `reproducibility/simulator_validation/`
+  and `reproducibility/adaptation/`
 - Linear trace audit: `reproducibility/audits/linear_trace/`
 - MLP audit: `reproducibility/audits/mlp/`
-- Historical V2 map: `docs/HISTORICAL_RESULTS_MAP.md`
+- Audit index: `docs/AUDITS.md`
+- Historical V2 map: `docs/historical/HISTORICAL_RESULTS_MAP.md`
 - Frozen v3 specification and commands: `docs/FINAL_RERUN_SPEC.md` and
   `docs/FINAL_RERUN_RUNBOOK.md`
-- Detailed provenance and open numerical conflicts:
-  `docs/RESULTS_PROVENANCE.md`
+- Results and provenance: `docs/RESULTS.md` and `docs/RESULTS_PROVENANCE.md`
 
 The local ignored `results/` tree separates main, smoke, deprecated, incomplete,
 and diagnostic outputs. It is not itself the public evidence bundle.
@@ -138,87 +139,21 @@ These commands do not require research data or run full LOOCV:
 python -m compileall .
 python test_experiment_v2.py
 python test_baselines.py
+python test_final_rerun_v3.py
 ```
 
-## Quick Experiment
+## Running V3
 
-Quick mode uses two subjects and the seeds frozen in the selected configuration:
+[`docs/FINAL_RERUN_RUNBOOK.md`](docs/FINAL_RERUN_RUNBOOK.md) is the single
+ordered guide for checks, quick runs, full runs, aggregation, audits, and
+packaging. Print the same PowerShell sequence with:
 
 ```powershell
-python final_experiment_v2.py `
-  --quick `
-  --simulator-dir $simulators `
-  --training-vector-dir $vectors `
-  --results-dir results\smoke\final_experiment_v2_quick
+python scripts\print_final_rerun_commands.py
 ```
 
-## Full Reproduction
-
-Full runs are expensive. Use new output folders so existing evidence is never
-overwritten.
-
-The commands in this section reproduce the previous V2 configuration. Use
-`docs/FINAL_RERUN_RUNBOOK.md` for the corrected final-rerun-v3; its outputs are
-isolated below `results/final_rerun_v3/`.
-
-```powershell
-python final_experiment_v2.py `
-  --methods rff_ts `
-  --support-modes off soft hard `
-  --seeds 42 0 1 `
-  --evaluation-update-mode online `
-  --checkpoint-every-fold `
-  --simulator-dir $simulators `
-  --training-vector-dir $vectors `
-  --results-dir results\main\final_rff_v2_reproduction
-```
-
-```powershell
-python final_experiment_v2.py `
-  --methods linear_ts `
-  --support-modes off soft hard `
-  --seeds 42 0 1 `
-  --evaluation-update-mode online `
-  --checkpoint-every-fold `
-  --simulator-dir $simulators `
-  --training-vector-dir $vectors `
-  --results-dir results\main\final_linear_v2_reproduction
-```
-
-Aggregate a completed package with the repository's documented configuration:
-
-```powershell
-python aggregate_results_v2.py `
-  --results-dir results\main\final_rff_v2_reproduction `
-  --bootstrap-resamples 10000 `
-  --bootstrap-seed 20260731
-```
-
-## Validation And Audits
-
-```powershell
-python validate_simulators.py `
-  --simulator-dir $simulators `
-  --training-vector-dir $vectors `
-  --output-dir results\main\simulator_validation_reproduction
-```
-
-```powershell
-python adaptation_ablation.py `
-  --simulator-dir $simulators `
-  --training-vector-dir $vectors `
-  --results-dir results\main\adaptation_ablation_reproduction
-```
-
-The command above is for independent reproduction; the final V3 adaptation run
-is complete and preserved in the compact V3 package.
-
-```powershell
-python linear_trace_audit.py `
-  --simulator-dir $simulators `
-  --training-vector-dir $vectors `
-  --output-dir results\main\linear_trace_audit_reproduction
-```
+Previous V2 commands and implementation details are retained under
+`docs/historical/` for provenance, not as the recommended workflow.
 
 ## Results Provenance
 

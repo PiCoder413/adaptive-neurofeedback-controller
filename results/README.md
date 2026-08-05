@@ -5,7 +5,7 @@ outputs are preserved unchanged for provenance and comparison.
 
 Generated outputs are ignored by Git and grouped locally by evidence status:
 
-- `main/`: completed primary run packages and full local audits.
+- `main/`: completed previous V2 packages and full supporting audits.
 - `requires_rerun/`: historical source packages with known omissions.
 - `smoke/`: quick, partial, or synthetic checks; never reportable results.
 - `deprecated/`: superseded outputs retained for provenance.
@@ -15,7 +15,8 @@ Generated outputs are ignored by Git and grouped locally by evidence status:
 
 - `final_rff_v2`: 10 subjects, 3 seeds, 3 support modes, RFF-TS and mirror.
 - `final_linear_v2`: corresponding Linear-TS and mirror package.
-- `simulator_validation_v2_2`: authoritative corrected 704/79 validation.
+- `simulator_validation_v2_2`: previous 704/79 validation, retained for
+  comparison with the V3 reset-aware rollout.
 - `linear_trace_audit_v1`: full targeted Linear trace.
 - `mlp_baseline_audit_full`: reviewed MLP functional audit; MLP is excluded
   from the final reported controller comparison.

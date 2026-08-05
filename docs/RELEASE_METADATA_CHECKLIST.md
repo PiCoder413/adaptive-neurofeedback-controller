@@ -1,7 +1,6 @@
 # Release Metadata Checklist
 
-mentor confirmation before a
-formal public release:
+Confirm the following with the mentor before a formal public release:
 
 - Author legal or preferred publication name.
 - School or institutional affiliation.
@@ -12,7 +11,7 @@ formal public release:
 - Dataset citation format and any required acknowledgment.
 - Repository citation format.
 - DOI or archival service decision.
-- Contact information
+- Contact information.
 
-No `CITATION.cff`,  license, or authorship metadata until
-these decisions are confirmed.
+Do not add `CITATION.cff`, a license, or authorship metadata until these
+decisions are confirmed.

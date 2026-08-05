@@ -7,7 +7,7 @@ The numerical artifacts are intentionally not duplicated here. Their existing
 locations, roles, baseline hashes, precise preliminary tuned hyperparameters,
 legacy flattened downward-volatility definition, aggregation settings, and
 supersession status are recorded in
-[`docs/HISTORICAL_RESULTS_MAP.md`](../../docs/HISTORICAL_RESULTS_MAP.md).
+[`docs/historical/HISTORICAL_RESULTS_MAP.md`](../../docs/historical/HISTORICAL_RESULTS_MAP.md).
 
 Primary preserved locations:
 

@@ -24,7 +24,7 @@ git rev-parse HEAD
 git status --short
 ```
 
-Expected: branch `codex/final-rerun-v3`, the reviewed implementation commit, and
+Expected: branch `main`, the reviewed release commit, and
 an empty status. Full commands fail on a dirty worktree unless `--allow-dirty`
 is explicitly supplied.
 
@@ -76,7 +76,7 @@ Preflight is not resumable; choose a new report path if it must be repeated.
 Run sequentially:
 
 ```powershell
-& $Python final_experiment_v2.py `
+& $Python final_rerun_v3.py `
   --config $Config `
   --quick `
   --methods rff_ts linear_ts `
@@ -86,7 +86,7 @@ Run sequentially:
   --results-dir "$OutputRoot\quick_repro_a" 2>&1 |
   Tee-Object "$OutputRoot\logs\06_quick_a.log"
 
-& $Python final_experiment_v2.py `
+& $Python final_rerun_v3.py `
   --config $Config `
   --quick `
   --methods rff_ts linear_ts `
@@ -113,7 +113,7 @@ rerunning the same command with `--resume`.
 Run RFF-TS and Linear-TS sequentially. These are the longest commands.
 
 ```powershell
-& $Python final_experiment_v2.py `
+& $Python final_rerun_v3.py `
   --config $Config `
   --methods rff_ts `
   --support-modes off soft hard `
@@ -122,7 +122,7 @@ Run RFF-TS and Linear-TS sequentially. These are the longest commands.
   --results-dir "$OutputRoot\rff_ts" 2>&1 |
   Tee-Object "$OutputRoot\logs\09_rff_full.log"
 
-& $Python final_experiment_v2.py `
+& $Python final_rerun_v3.py `
   --config $Config `
   --methods linear_ts `
   --support-modes off soft hard `
@@ -140,7 +140,7 @@ resumable with `--resume` only when all manifest/config/Git/source checks match.
 ## 7. Adaptation
 
 ```powershell
-& $Python adaptation_ablation.py `
+& $Python adaptation_rerun_v3.py `
   --config $Config `
   --simulator-dir $SimulatorDir `
   --training-vector-dir $VectorDir `

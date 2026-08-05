@@ -142,16 +142,17 @@ Raw paths are machine-specific. Set local variables and pass them explicitly:
 $simulators = "C:\path\to\gp_simulators"
 $vectors = "C:\path\to\lagged_feature_vectors"
 
-python final_experiment_v2.py `
+python final_rerun_v3.py `
+  --config configs\final_rerun_v3.json `
   --quick `
   --simulator-dir $simulators `
   --training-vector-dir $vectors `
-  --results-dir results\smoke\path_check
+  --results-dir results\final_rerun_v3_path_check
 ```
 
-`validate_simulators.py`, `adaptation_ablation.py`, and
+`validate_simulators.py`, `adaptation_rerun_v3.py`, and
 `linear_trace_audit.py` accept the same two path overrides. Historical defaults
-remain in code so the original local pipeline is not broken.
+remain in compatibility modules so the original local pipeline is not broken.
 
 ## Not Redistributed
 

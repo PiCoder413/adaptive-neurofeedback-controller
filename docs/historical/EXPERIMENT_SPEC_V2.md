@@ -1,14 +1,10 @@
-# Experiment Spec V2
+# Historical Experiment Spec V2
 
 This document specifies the previous final configuration. Final-rerun-v3
 outputs are written to new versioned directories. Existing V2 outputs are
 preserved unchanged for provenance and comparison. See
 `docs/FINAL_RERUN_SPEC.md` for the rounded v3 configuration and block-aware
 metric.
-
-This project is a rigorous, reproducible proof-of-concept study of a myopic
-contextual-bandit controller embedded in an action-dependent dynamical
-simulation. It is not a state-of-the-art clinical neurofeedback system.
 
 ## Code Sources
 

@@ -58,4 +58,5 @@ from downward variation.
 
 These are simulation-based algorithmic findings, not causal or clinical
 treatment effects. See `RESULTS_PROVENANCE.md` and
-`HISTORICAL_RESULTS_MAP.md` for complete provenance and historical V2 results.
+`historical/HISTORICAL_RESULTS_MAP.md` for complete provenance and historical
+V2 results.
