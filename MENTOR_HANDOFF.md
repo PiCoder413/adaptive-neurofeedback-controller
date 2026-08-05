@@ -13,6 +13,10 @@ is checked in under `reproducibility/final_rerun_v3/`. Previous V2 packages are
 preserved unchanged and mapped in
 `docs/historical/HISTORICAL_RESULTS_MAP.md`.
 
+The ten CC0 XP1 score derivatives and the exact vectors and saved GP simulator
+packages used by V3 are included under `data/` and `artifacts/`. The full raw
+EEG/fMRI BIDS archive remains on OpenNeuro as `ds002336`, snapshot `2.0.2`.
+
 ## Verification
 
 - RFF-TS: 10 subjects, three seeds, Off/Soft/Hard, 180 completed rows.

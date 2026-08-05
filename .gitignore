@@ -47,6 +47,14 @@ adaptive_neurofeedback_*outputs/
 *.h5
 *.hdf5
 
+# Reviewed public inputs and exact V3 source artifacts
+!data/xp1_scores/*.mat
+!artifacts/task_feature_vectors_lagged_FIXED/*.npy
+!artifacts/gp_patient_simulators_full/*.joblib
+
+# Local regenerations remain untracked
+generated/
+
 # Figures and report exports generated locally
 *.png
 *.pdf

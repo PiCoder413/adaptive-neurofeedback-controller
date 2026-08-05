@@ -23,7 +23,8 @@ intentionally excluded from version control.
 
 ## Not Included
 
-- Raw EEG, generated vectors, or trained GP models.
+- Full raw EEG/fMRI acquisition files. The ten score derivatives and exact V3
+  vectors/models are distributed separately under `data/` and `artifacts/`.
 - Full posterior traces and duplicated schedules.
 - Smoke or deprecated result packages.
 

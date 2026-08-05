@@ -61,5 +61,7 @@ The complete V2 artifact map and baseline hashes are in
 including the unresolved manuscript-era confidence-interval mismatch, is in
 `docs/historical/RESULTS_PROVENANCE_LEDGER.md`.
 
-No raw EEG data, generated vectors, or trained GP simulator models are
-redistributed. See `DATASET.md` for the required external artifacts.
+The ten XP1 score derivatives, exact generated vectors, and saved GP simulator
+models used by V3 are distributed under `data/` and `artifacts/`. Full raw
+EEG/fMRI acquisition files remain available from OpenNeuro and are not
+duplicated. See `DATASET.md` for paths, hashes, and provenance.

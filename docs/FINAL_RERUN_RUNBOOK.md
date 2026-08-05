@@ -1,8 +1,8 @@
 # Final Rerun V3 Runbook
 
-Run from PowerShell in the repository. Replace the two input placeholders before
-preflight. Run the numbered stages sequentially. Do not use an existing output
-package for a new run.
+Run from PowerShell in the repository. Set `$Repo` to the clone location, then
+run the numbered stages sequentially. Do not use an existing output package for
+a new run. The simulator and vector inputs are included in the repository.
 
 Final-rerun-v3 outputs are written to new versioned directories. Existing V2
 outputs are preserved unchanged for provenance and comparison.
@@ -13,8 +13,8 @@ outputs are preserved unchanged for provenance and comparison.
 $Repo = "C:\PATH\TO\adaptive-neurofeedback-controller"
 Set-Location $Repo
 $Python = ".\.venv\Scripts\python.exe"
-$SimulatorDir = "C:\PATH\TO\gp_patient_simulators_full"
-$VectorDir = "C:\PATH\TO\task_feature_vectors_lagged_FIXED"
+$SimulatorDir = (Resolve-Path ".\artifacts\gp_patient_simulators_full").Path
+$VectorDir = (Resolve-Path ".\artifacts\task_feature_vectors_lagged_FIXED").Path
 $Config = ".\configs\final_rerun_v3.json"
 $OutputRoot = ".\results\final_rerun_v3"
 New-Item -ItemType Directory -Force "$OutputRoot\logs" | Out-Null
@@ -42,6 +42,8 @@ scikit-learn and the listed runtime dependencies.
 ## 3. Compile And Tests
 
 ```powershell
+& $Python scripts\verify_bundled_inputs.py 2>&1 |
+  Tee-Object "$OutputRoot\logs\00_verify_bundled_inputs.log"
 & $Python -m compileall . 2>&1 |
   Tee-Object "$OutputRoot\logs\01_compileall.log"
 & $Python test_experiment_v2.py 2>&1 |

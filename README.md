@@ -73,6 +73,8 @@ methods under Soft support. RFF-TS online-minus-frozen mean laterality is
 | `validate_simulators.py --config ...` | Current | V3 simulator-validation command |
 | `configs/final_rerun_v3.json` | Frozen | V3 experiment configuration |
 | `metrics_v3.py` | Current | Block-aware downward-variation metric |
+| `data/xp1_scores/` | Input data | Ten CC0 XP1 score derivatives used by preprocessing |
+| `artifacts/` | Frozen inputs | Exact vectors, targets, and saved GP simulators used by V3 |
 | `final_experiment_v2.py` | Compatibility | Previous V2 runner and shared implementation used by V3 |
 | `simulation_core.py` | Shared | Simulator loading, rewards, metrics, and legacy helpers |
 | `simulation_core_v2.py` | Shared | Reproducible schedules, rollout, and RNG controls used by V3 |
@@ -118,14 +120,22 @@ python -m pip install -r requirements.txt
 Install `requirements-legacy.txt` only for historical preprocessing or tuning
 scripts.
 
-## External Artifacts
+## Bundled Inputs
 
-Raw EEG data, lagged vectors, and trained GP models are not redistributed.
-Supply their locations through CLI options:
+The repository includes the exact inputs needed for the final experiments:
+
+- `data/xp1_scores/`: the ten CC0 XP1 `task-eegNF` MATLAB score files used by
+  the feature builder.
+- `artifacts/task_feature_vectors_lagged_FIXED/`: the exact vectors and targets
+  referenced by the V3 manifests.
+- `artifacts/gp_patient_simulators_full/`: the ten saved GP simulators used by
+  the completed V3 runs.
+
+Use the repository-local paths directly:
 
 ```powershell
-$simulators = "C:\path\to\gp_simulators"
-$vectors = "C:\path\to\lagged_feature_vectors"
+$simulators = (Resolve-Path ".\artifacts\gp_patient_simulators_full").Path
+$vectors = (Resolve-Path ".\artifacts\task_feature_vectors_lagged_FIXED").Path
 ```
 
 Expected vector names are `<subject>_X_vectors.npy`,
@@ -133,11 +143,16 @@ Expected vector names are `<subject>_X_vectors.npy`,
 `<subject>_rest_seed_windows.npy`. Expected simulator names are
 `gp_simulator_<subject>_rational_quadratic.joblib`.
 
+The complete EEG/fMRI BIDS archive remains on OpenNeuro as `ds002336`, snapshot
+`2.0.2`. It is not duplicated here because the implemented pipeline consumes
+only the bundled score derivatives.
+
 ## Synthetic Checks
 
 These commands do not require research data or run full LOOCV:
 
 ```powershell
+python scripts\verify_bundled_inputs.py
 python -m compileall .
 python test_experiment_v2.py
 python test_baselines.py
@@ -180,7 +195,8 @@ not change manuscript numbers.
 - The Linear mechanism audit covers one representative fold and seed; it checks
   implementation behavior rather than proving that every fold has the same
   trajectory.
-- Raw data and trained GP models are external to the repository.
+- Full raw EEG/fMRI acquisition files remain on OpenNeuro; the repository
+  bundles only the score derivatives and exact artifacts used by this project.
 
 ## Citation And License
 

@@ -3,16 +3,18 @@
 ## Source
 
 This project uses the XP1 simultaneous EEG-fMRI motor-imagery neurofeedback
-dataset described by Lioi et al.:
+dataset, OpenNeuro accession `ds002336`, snapshot `2.0.2`:
+
+- Dataset DOI: https://doi.org/10.18112/openneuro.ds002336.v2.0.2
+- OpenNeuro: https://openneuro.org/datasets/ds002336/versions/2.0.2
+- License: CC0 1.0 Universal
 
 Lioi, G., Cury, C., Perronnet, L., Mano, M., Bannier, E., Lecuyer, A., and
 Barillot, C. (2019). *Simultaneous MRI-EEG during a motor imagery neurofeedback
 task: an open access brain imaging dataset for multi-modal data integration*.
 bioRxiv. https://doi.org/10.1101/862375
 
-The related XP2 dataset is available as OpenNeuro dataset `ds002338`, but this
-repository's implemented vector builder expects the XP1-style MATLAB score
-files described below.
+The related XP2 dataset is OpenNeuro `ds002338`; it is not used here.
 
 ## Condition And Subjects
 
@@ -29,6 +31,17 @@ The expected source filename for each subject is:
 ```text
 d_sub-<subject>_task-eegNF_NFeeg_scores.mat
 ```
+
+The ten required files are included under `data/xp1_scores/`. They are exact
+copies of:
+
+```text
+ds002336/derivatives/sub-<subject>/NF_eeg/
+    d_sub-<subject>_task-eegNF_NFeeg_scores.mat
+```
+
+`data/xp1_scores/SOURCE_MANIFEST.csv` records the snapshot paths, byte sizes,
+and OpenNeuro Git-annex MD5 identities.
 
 ## Variables Used
 
@@ -106,7 +119,8 @@ for every subject in the final V3 simulator-validation package.
 
 ## Local Vector Files
 
-The active runners expect these files in the training-vector directory:
+The exact V3 vectors are included under
+`artifacts/task_feature_vectors_lagged_FIXED/`. Active runners expect:
 
 ```text
 <subject>_X_vectors.npy
@@ -118,12 +132,26 @@ The active runners expect these files in the training-vector directory:
 one-step target. `rest_seed_windows` stores the five laterality values used to
 initialize a simulated task block from observed rest history.
 
-The vector builder also supports combined local files, but the V2 experiment
-loads per-subject files.
+The committed V3 package predates separate `rest_seed_windows` files, so the
+runner deterministically derives block-start windows from each subject's
+committed `X_vectors`. The vector builder now emits explicit seed files when
+regenerating vectors.
+
+To regenerate vectors into a new ignored directory:
+
+```powershell
+python get_vectors_lagged.py `
+  --input-dir .\data\xp1_scores `
+  --output-dir .\generated\task_feature_vectors_lagged_FIXED
+```
+
+The final V3 results use the committed vectors under `artifacts/`, not a later
+regeneration.
 
 ## Local Simulator Files
 
-The simulator directory must contain:
+The exact saved V3 simulator packages are included under
+`artifacts/gp_patient_simulators_full/`. The directory contains:
 
 ```text
 gp_simulator_<subject>_rational_quadratic.joblib
@@ -134,13 +162,19 @@ and rest seed windows or enough metadata for the loader to attach local seed
 windows. The corrected validator checks the fitted GP training-row count against
 the chronologically ordered local vectors.
 
+No GP training is required to reproduce the final V3 controller runs. The
+historical fitting implementation is preserved in `legacy/GPsimV1.py`, but it
+is not presented as an exact rebuild command: the final study accepted the
+saved GP packages as fixed simulator artifacts, and retraining would create a
+new set of models requiring fresh validation.
+
 ## Supplying Paths
 
 Raw paths are machine-specific. Set local variables and pass them explicitly:
 
 ```powershell
-$simulators = "C:\path\to\gp_simulators"
-$vectors = "C:\path\to\lagged_feature_vectors"
+$simulators = (Resolve-Path ".\artifacts\gp_patient_simulators_full").Path
+$vectors = (Resolve-Path ".\artifacts\task_feature_vectors_lagged_FIXED").Path
 
 python final_rerun_v3.py `
   --config configs\final_rerun_v3.json `
@@ -154,18 +188,12 @@ python final_rerun_v3.py `
 `linear_trace_audit.py` accept the same two path overrides. Historical defaults
 remain in compatibility modules so the original local pipeline is not broken.
 
-## Not Redistributed
+## Distribution Boundary
 
-The repository does not include:
-
-- Raw or preprocessed EEG/fMRI files.
-- MATLAB neurofeedback score files.
-- Generated NumPy feature vectors.
-- Trained `.joblib` GP simulators.
-- Full environment schedules or posterior traces.
-
-Users must obtain the source data under its applicable terms and generate or
-receive the external project artifacts separately.
+The repository includes the ten CC0 MATLAB score derivatives used by the
+implemented pipeline, the exact generated NumPy vectors, and the exact saved GP
+simulators. It does not duplicate the full OpenNeuro EEG/fMRI BIDS archive,
+full environment schedules, or posterior traces.
 
 ## Limitations
 

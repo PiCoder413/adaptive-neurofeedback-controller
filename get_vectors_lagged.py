@@ -4,17 +4,38 @@ Each row maps five current/past laterality values and NF(t) to lat(t+1).
 The script writes per-subject arrays plus an optional combined dataset.
 """
 
+import argparse
 import os
+from pathlib import Path
+
 import h5py
 import numpy as np
 
 
-# Historical local defaults used to produce the project feature vectors.
-BASE_PATH = r"C:\Users\bhara\Downloads"
+REPO_ROOT = Path(__file__).resolve().parent
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--input-dir",
+        default=str(REPO_ROOT / "data" / "xp1_scores"),
+        help="Directory containing the ten XP1 MATLAB score files.",
+    )
+    parser.add_argument(
+        "--output-dir",
+        default=str(REPO_ROOT / "generated" / "task_feature_vectors_lagged_FIXED"),
+        help="New directory for generated NumPy vectors.",
+    )
+    return parser.parse_args()
+
+
+ARGS = parse_args()
+BASE_PATH = str(Path(ARGS.input_dir).resolve())
 
 SUBJECTS = [f"xp10{i}" for i in range(1, 10)] + ["xp110"]
 
-OUTPUT_DIR = "task_feature_vectors_lagged_FIXED"
+OUTPUT_DIR = str(Path(ARGS.output_dir).resolve())
 
 # The source dataset documentation uses different names; these are the keys in the files.
 KEY_LEFT = 'filtpower_left'    # Filtered power from left motor cortex
@@ -45,15 +66,15 @@ def extract_rest_and_task_data(signal):
         signal: Full time series (shape: N_samples,)
         
     Returns:
-        rest_data: List of 10 arrays, each containing 80 samples (20s × 4Hz)
-        task_data: List of 10 arrays, each containing 80 samples (20s × 4Hz)
+        rest_data: List of 10 arrays, each containing 80 samples (20s x 4Hz)
+        task_data: List of 10 arrays, each containing 80 samples (20s x 4Hz)
         
     Block structure:
         [Rest: 0-80][Task: 80-160] | [Rest: 160-240][Task: 240-320] | ...
     """
     signal = np.asarray(signal)
-    samples_per_block = BLOCK_DURATION * SAMPLING_RATE  # 40s × 4Hz = 160 samples
-    samples_per_half = TASK_DURATION * SAMPLING_RATE    # 20s × 4Hz = 80 samples
+    samples_per_block = BLOCK_DURATION * SAMPLING_RATE  # 40s x 4Hz = 160 samples
+    samples_per_half = TASK_DURATION * SAMPLING_RATE    # 20s x 4Hz = 80 samples
     
     rest_data = []
     task_data = []
@@ -175,7 +196,7 @@ for subj in SUBJECTS:
                 lags = vec[1:-1]          # lat(t-1) through lat(t-4)
                 nf_val = vec[-1]          # NF(t)
                 lag_str = ', '.join([f'{v:.3f}' for v in lags])
-                print(f"    Current lat: {lat_current:.3f}, Lags [{lag_str}], NF: {nf_val:.3f} → Target: {target:.3f}")
+                print(f"    Current lat: {lat_current:.3f}, Lags [{lag_str}], NF: {nf_val:.3f} -> Target: {target:.3f}")
             
             # Save individual subject files
             subject_file_X = os.path.join(OUTPUT_DIR, f"{subj}_X_vectors.npy")
@@ -186,8 +207,8 @@ for subj in SUBJECTS:
             np.save(subject_file_y, y_targets)
             np.save(subject_file_seed, rest_seed_windows)
             
-            print(f"  ✅ Saved: {subject_file_X}")
-            print(f"  ✅ Saved: {subject_file_y}")
+            print(f"  Saved: {subject_file_X}")
+            print(f"  Saved: {subject_file_y}")
 
     except Exception as e:
         print(f"ERROR processing {subj}: {e}")
@@ -239,20 +260,20 @@ if all_X and all_y:
     if all_seed_windows:
         np.save(combined_file_seed, np.vstack(all_seed_windows))
     
-    print(f"✅ Combined dataset:")
+    print("Combined dataset:")
     print(f"   X shape: {all_X_combined.shape}")
     print(f"   y shape: {all_y_combined.shape}")
     print(f"   Saved to: {combined_file_X}")
     print(f"   Saved to: {combined_file_y}")
     
     # Validation message confirming correct causality
-    print(f"\n✅ VALIDATION OF FIXED CAUSALITY:")
-    print(f"   Each sample: X[i] → y[i] where y[i] is ONE TIME STEP AFTER X[i]")
+    print("\nVALIDATION OF FIXED CAUSALITY:")
+    print("   Each sample: X[i] -> y[i] where y[i] is ONE TIME STEP AFTER X[i]")
     print(f"   NF(t) in X[i] influences lat(t+1) in y[i]")
     print(f"   No circular: NF(t) does NOT predict same-time lat(t)")
     
 else:
-    print("❌ No data to combine")
+    print("No data to combine")
 
 
 # =============================================================================
@@ -277,4 +298,4 @@ if os.path.exists(OUTPUT_DIR):
     print(f"  Then use lat(t+1) as new lat(t) for next step")
 
 print(f"\nExtraction complete. FIXED feature vectors saved to: {OUTPUT_DIR}/")
-print(f"REMEMBER: Update BASE_PATH in GP code to point to this new directory!")
+print("Use this directory with --training-vector-dir for a new experiment.")

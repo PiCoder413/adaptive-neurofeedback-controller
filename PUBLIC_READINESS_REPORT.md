@@ -29,8 +29,9 @@ prepared for version control.
 - The earlier non-reset-aware V3 simulator validation remains local and is
   superseded only for recursive-rollout reporting.
 - No controller, adaptation, or aggregation result was overwritten.
-- Raw EEG data, generated vectors, trained GP models, full traces, and local
-  environment schedules are not committed.
+- Full raw EEG/fMRI acquisition files, full traces, and local environment
+  schedules are not committed. The ten CC0 score files and exact V3
+  vectors/models are distributed under `data/` and `artifacts/`.
 
 ## Release Assessment
 
