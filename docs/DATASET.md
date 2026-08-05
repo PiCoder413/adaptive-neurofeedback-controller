@@ -99,10 +99,10 @@ training rows: 704 (indices 0 through 703)
 held-out rows: 79 (indices 704 through 782)
 ```
 
-The corrected recursive validator starts at index `704` and evaluates all 79
-held-out transitions. These counts are recorded for every subject in
-`reproducibility/simulator_validation/manifest.json` and
-`subject_summary.csv`.
+The reset-aware recursive validator starts at index `704`, evaluates all 79
+held-out transitions, and restores the recorded lag context at the task-block
+boundary at filtered index `711`. These counts and reset indices are recorded
+for every subject in the final V3 simulator-validation package.
 
 ## Local Vector Files
 

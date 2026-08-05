@@ -23,14 +23,14 @@ Generated outputs are ignored by Git and grouped locally by evidence status:
 These are previous V2/supporting packages. Their preliminary tuned parameters
 and legacy flattened downward-volatility values remain historical evidence.
 
-## Reserved Final Rerun V3
+## Final Rerun V3
 
-All future corrected outputs are isolated below `final_rerun_v3/`:
+Completed corrected outputs are isolated below `final_rerun_v3/`:
 
 - `rff_ts/`
 - `linear_ts/`
 - `adaptation/`
-- `simulator_validation/`
+- `simulator_validation_reset_aware_v2/`
 - `aggregation/`
 - `audits/`
 - `quick_repro_a/`
@@ -39,6 +39,10 @@ All future corrected outputs are isolated below `final_rerun_v3/`:
 
 V3 runners reject historical paths and nonempty incompatible package
 directories. There is no generic overwrite mode.
+
+The earlier local `final_rerun_v3/simulator_validation/` package is preserved
+as non-reset-aware evidence. It is superseded for recursive-rollout reporting
+by `simulator_validation_reset_aware_v2/`; one-step metrics are unchanged.
 
 ## Historical Adaptation Source
 

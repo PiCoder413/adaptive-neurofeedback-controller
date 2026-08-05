@@ -13,9 +13,10 @@ a clinical system, medical device, prospective human study, or demonstration of
 a causal neurofeedback treatment effect. The GP environments learn an
 observational action-response relationship from temporally ordered data.
 
-Final-rerun-v3 is prepared but has not been executed in this repository.
-Final-rerun-v3 outputs are written to new versioned directories. Existing V2
-outputs are preserved unchanged for provenance and comparison.
+Final-rerun-v3 is complete for RFF-TS, Linear-TS, adaptation, aggregation, and
+reset-aware simulator validation. Compact V3 evidence is checked in under
+`reproducibility/final_rerun_v3/`; full traces remain in ignored local result
+directories. Existing V2 outputs are preserved for provenance and comparison.
 
 The one-step simulator transition is modeled as:
 
@@ -45,10 +46,10 @@ controller comparison. Its audit remains available as provenance.
 
 ## Key Findings
 
-In the curated repository tables, RFF-TS has the largest mean-laterality
-improvement under Off and Soft support. Linear-TS retains more mean-laterality
-improvement under Hard support. These are simulation-based algorithmic results,
-not clinical findings.
+In final-rerun-v3, RFF-TS mean-laterality improvement is `0.1489` under Off,
+`0.1093` under Soft, and `0.0125` under Hard support. Linear-TS is `0.1308`
+under Off/Soft and `0.1079` under Hard. These are simulation-based algorithmic
+results, not clinical findings.
 
 The corrected simulator audit shows much stronger one-step prediction than
 79-step recursive rollout fidelity. The targeted `xp101`, seed `42` Linear-TS
@@ -56,20 +57,19 @@ trace confirms that Soft rewards and online posterior updates reach the
 controller, while selected actions remain identical because its score is affine
 in action and usually selects a grid endpoint.
 
-The adaptation package independently reproduces the manuscript-reported mean
-laterality, slope, and downward-volatility outcomes. It lacks final laterality,
-which was not reported in the manuscript adaptation table, so the evidence is
-complete for reported outcomes with that explicit caveat.
+The final V3 adaptation package covers online and frozen evaluation for both
+methods under Soft support. RFF-TS online-minus-frozen mean laterality is
+`0.0266`; Linear-TS trajectories are unchanged despite posterior updates.
 
 ## Repository Map
 
 | Path | Status | Purpose |
 | --- | --- | --- |
 | `final_experiment_v2.py` | Authoritative | Checkpointable V2 LOOCV runner |
-| `final_rerun_v3.py` | Prospective | Isolated v3 path selected by the frozen config |
-| `metrics_v3.py` | Prospective | Block-aware downward-variation metric |
+| `final_rerun_v3.py` | Authoritative | Isolated v3 path selected by the frozen config |
+| `metrics_v3.py` | Authoritative | Block-aware downward-variation metric |
 | `configs/final_rerun_v3.json` | Frozen | V3 controller, support, evaluation, and aggregation configuration |
-| `aggregate_results_v2.py` | Authoritative | Subject-level aggregation and bootstrap intervals |
+| `aggregate_results_v3.py` | Authoritative | V3 subject-level aggregation and bootstrap intervals |
 | `simulation_core.py` | Authoritative dependency | GP loading and shared simulator helpers |
 | `simulation_core_v2.py` | Authoritative | V2 schedules, rollout, and RNG control |
 | `rff_bandit.py` | Authoritative | RFF Thompson Sampling |
@@ -84,6 +84,7 @@ complete for reported outcomes with that explicit caveat.
 
 ## Evidence Map
 
+- Final V3 compact package: `reproducibility/final_rerun_v3/`
 - RFF-TS: `reproducibility/controllers/rff_ts/`
 - Linear-TS: `reproducibility/controllers/linear_ts/`
 - Corrected simulator validation: `reproducibility/simulator_validation/`
@@ -141,7 +142,7 @@ python test_baselines.py
 
 ## Quick Experiment
 
-Quick mode uses two available subjects and seed `42`:
+Quick mode uses two subjects and the seeds frozen in the selected configuration:
 
 ```powershell
 python final_experiment_v2.py `
@@ -209,8 +210,8 @@ python adaptation_ablation.py `
   --results-dir results\main\adaptation_ablation_reproduction
 ```
 
-The adaptation command is provided for independent reproduction; it was not run
-during repository cleanup.
+The command above is for independent reproduction; the final V3 adaptation run
+is complete and preserved in the compact V3 package.
 
 ```powershell
 python linear_trace_audit.py `
@@ -221,12 +222,10 @@ python linear_trace_audit.py `
 
 ## Results Provenance
 
-The checked-in controller tables regenerate exactly from their curated detailed
-CSV files using 10,000 subject-bootstrap resamples, seed `20260731`, and NumPy's
-linear percentile method. Some manuscript confidence intervals differ from
-these tables, and the manuscript-side generation configuration was not found.
-Both claims are preserved and the mismatch is documented in
-`docs/RESULTS_PROVENANCE.md`; no paper value was silently replaced.
+The checked-in V3 tables regenerate exactly from saved detailed rows and traces
+using 10,000 subject-bootstrap resamples, seed `20260731`, and NumPy's linear
+percentile method. The consistency audit verifies metric recomputation within
+`1e-12`, paired schedules, and mirror equality across controller packages.
 
 The previous controller numbers remain historical results using preliminary
 tuned hyperparameters and the legacy flattened downward-volatility metric.
@@ -239,8 +238,8 @@ not change manuscript numbers.
 - GP environments are learned from observational data and recursive rollout
   fidelity is limited.
 - Support constraints measure empirical training support, not clinical safety.
-- Adaptation final laterality is absent, but it was not a reported adaptation
-  outcome.
+- Recursive saved-GP fidelity remains limited even after honoring the held-out
+  block reset.
 - The Linear mechanism audit covers one representative fold and seed; it checks
   implementation behavior rather than proving that every fold has the same
   trajectory.

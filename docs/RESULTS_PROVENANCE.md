@@ -134,7 +134,7 @@ manuscript adaptation table. The package is complete for mean laterality,
 slope, and downward volatility, and incomplete for that unreported terminal
 metric. The original local folder is preserved unchanged.
 
-## Simulator Validation
+## Historical V2 Simulator Validation
 
 Authoritative folder:
 
@@ -151,6 +151,11 @@ absolute bias `0.156976`, predicted SD `0.079638`, and true SD `0.258458`.
 Historical folder `results/deprecated/simulator_validation_v2_final/` used a
 72-step rollout after incorrectly advancing the held-out start to row 711. It is
 preserved and superseded.
+
+The later local V3 package `results/final_rerun_v3/simulator_validation/`
+started at 704 and evaluated 79 rows, but recursively carried its lag state
+across the real block reset at filtered index 711. It remains preserved as
+non-reset-aware evidence and is not authoritative for recursive metrics.
 
 ## Linear Audit
 
@@ -185,10 +190,34 @@ Historical LaTeX result drafts derived from that predecessor are retained under
 `reproducibility/historical_results/pre_v2_tables/` and explicitly excluded
 from current evidence.
 
-## Prospective Final Rerun V3
+## Final Rerun V3
 
-No v3 empirical result is reported here. The prospective run uses
-`configs/final_rerun_v3.json`, the block-aware nonnegative
-`downward_variation` metric, trace-level recomputation, versioned manifests, and
-new directories below `results/final_rerun_v3/`. Previous V2 and manuscript
-values are not replaced during implementation.
+Final-rerun-v3 completed under config SHA-256
+`bfa42e43cb3553503b564a65bbc6e2e6c0b153f549b0c2bd358447c79908ba96`.
+The full local source packages are:
+
+```text
+results/final_rerun_v3/rff_ts/
+results/final_rerun_v3/linear_ts/
+results/final_rerun_v3/adaptation/
+results/final_rerun_v3/aggregation/
+results/final_rerun_v3/audits/consistency/
+results/final_rerun_v3/simulator_validation_reset_aware_v2/
+```
+
+RFF-TS and Linear-TS each contain 180 completed detailed rows and 142,200
+evaluation-trace rows. The consistency audit reproduces saved metrics within
+`1e-12`, verifies paired schedules and mirror equality, and rejects legacy
+metric columns. Adaptation contains 60 detailed rows covering both methods,
+three seeds, and Soft frozen/online evaluation.
+
+The authoritative reset-aware simulator package was generated from commit
+`9c150001a137083403f4935965f8c772d399c0b8`. Every subject has 704 training
+rows, 79 held-out rows, rollout start 704, horizon 79, and one restored block
+reset at index 711. Aggregate recursive metrics are MAE `0.273128`, RMSE
+`0.325558`, correlation `0.170193`, absolute bias `0.163829`, predicted SD
+`0.092718`, and true SD `0.258458`.
+
+Compact public evidence is generated under `reproducibility/final_rerun_v3/`.
+Full traces, schedules, raw arrays, and simulator models remain local. Previous
+V2 packages and values are preserved unchanged as historical evidence.

@@ -6,6 +6,9 @@ control. Source run directories remain in the ignored local `results/` tree.
 Final-rerun-v3 outputs are written to new versioned directories. Existing V2
 outputs are preserved unchanged for provenance and comparison.
 
+`final_rerun_v3/` contains the compact completed V3 package. Full evaluation
+traces and environment schedules remain local and are intentionally excluded.
+
 ## Included
 
 - `controllers/rff_ts`: complete RFF-TS detailed results, diagnostics,
@@ -38,5 +41,5 @@ differences.
 Machine-specific paths are redacted in curated manifests. Supply external paths
 through the active scripts' CLI arguments.
 
-Future v3 compact evidence is created only after the rerun by
-`scripts/package_reproducibility_v3.py`; it does not overwrite this bundle.
+The V3 compact evidence was created non-destructively by
+`scripts/package_reproducibility_v3.py`; it does not overwrite the V2 bundle.

@@ -41,8 +41,17 @@ INCLUDE_NAMES = {
     "quick_repro_comparison.json",
     "final_artifact_manifest.json",
 }
-EXCLUDED_PART_PREFIXES = ("quick_repro_", "implementation_smoke")
-EXCLUDED_PARTS = {"logs", "reproducibility_package"}
+EXCLUDED_PART_PREFIXES = (
+    "quick_repro_",
+    "implementation_smoke",
+    "preliminary_",
+)
+EXCLUDED_PARTS = {
+    "logs",
+    "reproducibility_package",
+    # Preserved non-reset-aware V3 validation; the reset-aware package supersedes it.
+    "simulator_validation",
+}
 
 
 def main():
