@@ -1,8 +1,10 @@
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
+import validate_simulators
 from metrics_v3 import (
     compute_block_aware_downward_variation,
     downward_variation_comparison,
@@ -167,6 +169,33 @@ class FinalRerunConfigAndProvenanceTests(unittest.TestCase):
         self.assertEqual(accepted, expected)
         with self.assertRaisesRegex(ValueError, "v3 output"):
             validate_output_path("results/main/final_rff_v2")
+
+
+class SimulatorRolloutResetTests(unittest.TestCase):
+    def test_recursive_rollout_restores_lag_context_at_block_boundary(self):
+        X = np.zeros((5, 6), dtype=float)
+        y = np.array([0.0, 0.0, 0.1, 0.1, 0.8])
+        X[2, :5] = 0.1
+        X[3, :5] = 0.1
+        X[4, :5] = 0.8
+
+        def predict_from_current(_sim_data, features, return_std=True):
+            return float(features[0]), 0.0
+
+        with patch.object(
+            validate_simulators,
+            "gp_predict_original_units",
+            side_effect=predict_from_current,
+        ):
+            rows = validate_simulators.rollout_blocks(
+                "xp-test", {}, X, y, train_count=2
+            )
+
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["rollout_horizon"], 3)
+        self.assertEqual(rows[0]["rollout_reset_count"], 1)
+        self.assertEqual(rows[0]["rollout_reset_indices"], "4")
+        self.assertEqual(rows[0]["rollout_mae"], 0.0)
 
 
 if __name__ == "__main__":

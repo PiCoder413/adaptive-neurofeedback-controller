@@ -169,7 +169,13 @@ def rollout_blocks(subject, sim_data, X, y, train_count):
     lag_window = list(X[rollout_start, :LAG_DEPTH])
     preds = []
     true = []
+    reset_indices = []
     for row_idx in range(rollout_start, len(y)):
+        if row_idx > rollout_start and not np.isclose(
+            X[row_idx, 0], y[row_idx - 1], rtol=0.0, atol=1e-6
+        ):
+            lag_window = list(X[row_idx, :LAG_DEPTH])
+            reset_indices.append(int(row_idx))
         action = float(X[row_idx, -1])
         pred, _ = gp_predict_original_units(sim_data, np.array(lag_window + [action]), return_std=True)
         pred = float(np.clip(pred, -1.0, 1.0))
@@ -191,6 +197,8 @@ def rollout_blocks(subject, sim_data, X, y, train_count):
             "test_count": rollout_horizon,
             "rollout_start": rollout_start,
             "rollout_horizon": rollout_horizon,
+            "rollout_reset_count": len(reset_indices),
+            "rollout_reset_indices": ";".join(map(str, reset_indices)),
             "rollout_mae": metrics["mae"],
             "rollout_rmse": metrics["rmse"],
             "trajectory_correlation": pearson(true, preds),
@@ -391,6 +399,8 @@ def summarize_subjects(one_step_rows, rollout_rows, manifests):
                 "test_count": split.get("test_count", math.nan),
                 "rollout_start": rollout.get("rollout_start", math.nan),
                 "rollout_horizon": rollout.get("rollout_horizon", math.nan),
+                "rollout_reset_count": rollout.get("rollout_reset_count", math.nan),
+                "rollout_reset_indices": rollout.get("rollout_reset_indices", ""),
                 "one_step_mae_saved_gp": gp.get("mae") if gp else math.nan,
                 "one_step_rmse_saved_gp": gp.get("rmse") if gp else math.nan,
                 "matched_action_delta_mae": matched_without_nf.get("mae", math.nan) - matched_with_nf.get("mae", math.nan),
@@ -466,10 +476,11 @@ def read_old_rollout_aggregate(out_dir):
 
 def write_rollout_fix_summary(path, aggregate, old_source, old_aggregate):
     lines = [
-        "Simulator recursive-rollout indexing fix",
+        "Simulator recursive-rollout indexing and block-reset fix",
         "",
         "Original bug: the held-out start was advanced from index 704 to the next 79-row block boundary, index 711, so only 72 held-out transitions were evaluated.",
-        "Exact code change: rollout_start is now set directly to train_count, and the recursive rollout runs through the end of the filtered transition arrays.",
+        "First correction: rollout_start is set directly to train_count, and the recursive rollout runs through the end of the filtered transition arrays.",
+        "Block-reset correction: when chronological continuity breaks inside the held-out rows, the recursive lag window is restored from that row's recorded block-initialization context before prediction.",
         f"All 10 subjects used a 79-step rollout: {aggregate['all_rollout_horizons_79']}",
         "",
         "Corrected aggregate rollout metrics:",
@@ -537,7 +548,7 @@ def main():
         "split_manifests": manifests,
         "rollout_fix": {
             "original_behavior": "Advanced train_count to the next BLOCK_STEPS boundary, skipping held-out rows 704 through 710.",
-            "corrected_behavior": "Sets rollout_start = train_count and evaluates every held-out row through the end of the filtered arrays.",
+            "corrected_behavior": "Sets rollout_start = train_count, evaluates every held-out row, and restores the recorded lag window at any block boundary inside the held-out segment.",
             "expected_train_count": 704,
             "expected_test_count": 79,
         },

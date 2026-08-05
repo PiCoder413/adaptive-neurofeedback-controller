@@ -54,6 +54,7 @@ def run(args):
                 "saved_full_gp_with_nf",
             ],
             "recursive_rollout_transitions": 79,
+            "recursive_rollout_reset_policy": "restore recorded lag context when chronological continuity breaks",
             "saved_gp_retrained": False,
             "quick_mode": bool(args.quick),
         }
