@@ -1,6 +1,6 @@
 # Release Metadata Checklist
 
-The following items require mentor or institutional confirmation before a
+mentor confirmation before a
 formal public release:
 
 - Author legal or preferred publication name.
@@ -12,7 +12,7 @@ formal public release:
 - Dataset citation format and any required acknowledgment.
 - Repository citation format.
 - DOI or archival service decision.
-- Contact information, only if the author chooses to publish it.
+- Contact information
 
-Do not create `CITATION.cff`, select a license, or add authorship metadata until
+No `CITATION.cff`,  license, or authorship metadata until
 these decisions are confirmed.
