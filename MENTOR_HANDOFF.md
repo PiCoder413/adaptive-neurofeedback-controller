@@ -46,7 +46,7 @@ or physiological safety guarantee.
 ## Remaining Release Decisions
 
 - Replace the manuscript repository-link placeholder with the final URL/tag.
-- Select a software license and citation metadata with mentor or institutional
-  approval.
+- Confirm citation metadata with the mentor or institution. The software uses
+  the [MIT License](LICENSE).
 - Update manuscript recursive simulator metrics to the reset-aware values in
   `docs/RESULTS.md`; controller and adaptation tables are unchanged.

@@ -7,11 +7,10 @@ Confirm the following with the mentor before a formal public release:
 - Mentor name and authorship or acknowledgment role.
 - Final repository and manuscript title.
 - Release version and tag.
-- Software license choice and ownership approval.
 - Dataset citation format and any required acknowledgment.
 - Repository citation format.
 - DOI or archival service decision.
 - Contact information.
 
-Do not add `CITATION.cff`, a license, or authorship metadata until these
-decisions are confirmed.
+The software uses the [MIT License](../LICENSE). Confirm the remaining citation
+and authorship details before adding `CITATION.cff`.
