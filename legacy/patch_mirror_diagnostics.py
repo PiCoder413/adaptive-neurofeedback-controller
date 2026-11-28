@@ -8,7 +8,7 @@ summary_results.csv/json from the existing detailed rows plus patched
 diagnostics.
 
 Run:
-    python patch_mirror_diagnostics.py --results-dir results/final_experiment_20260528_135138
+    python -m legacy.patch_mirror_diagnostics --results-dir results/final_experiment_20260528_135138
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from typing import Any
 
 import numpy as np
 
-from final_experiment import (
+from legacy.final_experiment import (
     ACTION_BINS,
     ACTION_HIGH,
     ACTION_LOW,
@@ -42,13 +42,13 @@ from final_experiment import (
     stable_seed,
     support_config_for_mode,
 )
-from simulation_core import (
+from neurofeedback.simulation_core import (
     compute_downward_volatility,
     compute_laterality_slope,
     initial_lag_window,
     simulator_step,
 )
-from support_constraints import compute_reward_safe, get_local_valid_actions, summarize_diagnostics
+from neurofeedback.support_constraints import compute_reward_safe, get_local_valid_actions, summarize_diagnostics
 
 
 RESULT_FILES = (

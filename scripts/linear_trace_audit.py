@@ -10,9 +10,9 @@ from pathlib import Path
 
 import numpy as np
 
-import final_experiment_v2 as exp
-from simulation_core_v2 import get_seed_windows, simulator_step_v2
-from support_constraints import compute_reward_safe, get_local_valid_actions
+from neurofeedback import final_experiment_v2 as exp
+from neurofeedback.simulation_core_v2 import get_seed_windows, simulator_step_v2
+from neurofeedback.support_constraints import compute_reward_safe, get_local_valid_actions
 
 
 SUBJECT = "xp101"

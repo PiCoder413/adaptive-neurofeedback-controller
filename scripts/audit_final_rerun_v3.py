@@ -3,16 +3,13 @@
 import argparse
 import csv
 import json
-import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from metrics_v3 import episode_metrics_from_trace
-from v3_runtime import (
+from neurofeedback.metrics_v3 import episode_metrics_from_trace
+from neurofeedback.v3_runtime import (
     DEFAULT_CONFIG_PATH,
     EXPERIMENT_VERSION,
     METRIC_SCHEMA_VERSION,

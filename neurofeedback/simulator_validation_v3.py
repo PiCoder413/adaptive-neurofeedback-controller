@@ -4,8 +4,8 @@ import csv
 import json
 from pathlib import Path
 
-import validate_simulators as validation
-from v3_runtime import (
+from neurofeedback import validate_simulators as validation
+from neurofeedback.v3_runtime import (
     finish_manifest,
     invoked_command,
     load_config,

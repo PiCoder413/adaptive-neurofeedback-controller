@@ -36,7 +36,7 @@ DATA FLOW:
 GP Simulators (.joblib) -> LOOCV Loop -> Bandit/Mirror Episodes -> Metrics -> Summary
 
 USAGE:
-    python three_seed_test.py
+    python -m legacy.three_seed_test
     
 Expected Runtime: ~15-30 minutes (depends on hardware)
 Output: Console summary + matplotlib plots showing Bandit vs Mirror comparison
@@ -50,14 +50,14 @@ from datetime import datetime
 from pathlib import Path
 
 import numpy as np
-from rff_bandit import RFFThompsonBandit
-from simulation_core import (
+from neurofeedback.rff_bandit import RFFThompsonBandit
+from neurofeedback.simulation_core import (
     compute_downward_volatility,
     compute_laterality_slope,
     load_simulators,
     run_episode,
 )
-from support_constraints import SupportConfig, build_support_stats
+from neurofeedback.support_constraints import SupportConfig, build_support_stats
 
 # ═══════════════════════════ CONFIG ═══════════════════════════
 

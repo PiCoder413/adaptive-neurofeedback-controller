@@ -1,7 +1,7 @@
 """Interactive browser for experiment result folders.
 
 Run:
-    python results_explorer.py
+    python -m scripts.results_explorer
 
 The script serves a local, dependency-free web UI for inspecting the CSV and
 JSON artifacts produced by the experiment runners.

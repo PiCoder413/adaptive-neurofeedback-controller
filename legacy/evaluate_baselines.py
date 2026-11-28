@@ -8,9 +8,9 @@ from collections import defaultdict
 
 import numpy as np
 
-from baseline_bandits import BayesianLinearThompsonBandit, BootstrappedMLPThompsonBandit
-from rff_bandit import RFFThompsonBandit
-from simulation_core import (
+from neurofeedback.baseline_bandits import BayesianLinearThompsonBandit, BootstrappedMLPThompsonBandit
+from neurofeedback.rff_bandit import RFFThompsonBandit
+from neurofeedback.simulation_core import (
     compute_downward_volatility,
     compute_laterality_slope,
     load_simulators,

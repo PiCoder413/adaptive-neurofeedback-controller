@@ -8,12 +8,12 @@ from pathlib import Path
 
 import numpy as np
 
-import final_experiment_v2 as legacy
-from metrics_v3 import (
+from neurofeedback import final_experiment_v2 as legacy
+from neurofeedback.metrics_v3 import (
     downward_variation_comparison,
     episode_metrics_v3,
 )
-from v3_runtime import (
+from neurofeedback.v3_runtime import (
     DEFAULT_CONFIG_PATH,
     EXPERIMENT_VERSION,
     METRIC_SCHEMA_VERSION,

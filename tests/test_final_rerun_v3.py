@@ -4,16 +4,16 @@ from unittest.mock import patch
 
 import numpy as np
 
-import validate_simulators
-from metrics_v3 import (
+from neurofeedback import validate_simulators
+from neurofeedback.metrics_v3 import (
     compute_block_aware_downward_variation,
     downward_variation_comparison,
     episode_metrics_from_trace,
     episode_metrics_v3,
     legacy_flattened_downward_volatility,
 )
-from simulation_core import compute_downward_volatility
-from v3_runtime import (
+from neurofeedback.simulation_core import compute_downward_volatility
+from neurofeedback.v3_runtime import (
     EXPECTED_CONFIG_SHA256,
     load_config,
     support_config,

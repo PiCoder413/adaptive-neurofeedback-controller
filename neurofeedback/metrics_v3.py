@@ -7,7 +7,7 @@ block-aware replacement under a new schema and column names.
 
 import numpy as np
 
-from simulation_core import compute_downward_volatility, compute_laterality_slope
+from neurofeedback.simulation_core import compute_downward_volatility, compute_laterality_slope
 
 
 METRIC_SCHEMA_VERSION = "block-aware-downward-variation-v1"

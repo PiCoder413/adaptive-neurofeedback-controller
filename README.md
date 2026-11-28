@@ -47,25 +47,17 @@ methods under Soft support. RFF-TS online-minus-frozen mean laterality is
 
 ## Repository Map
 
-| Path | Status | Purpose |
-| --- | --- | --- |
-| `final_rerun_v3.py` | Current | Final V3 controller runner |
-| `adaptation_rerun_v3.py` | Current | Final V3 frozen-versus-online runner |
-| `aggregate_results_v3.py` | Current | V3 aggregation and subject-influence analysis |
-| `validate_simulators.py --config ...` | Current | V3 simulator-validation command |
-| `configs/final_rerun_v3.json` | Frozen | V3 experiment configuration |
-| `metrics_v3.py` | Current | Block-aware downward-variation metric |
-| `data/xp1_scores/` | Input data | Ten CC0 XP1 score derivatives used by preprocessing |
-| `artifacts/` | Frozen inputs | Exact vectors, targets, and saved GP simulators used by V3 |
-| `final_experiment_v2.py` | Compatibility | Previous V2 runner and shared implementation used by V3 |
-| `simulation_core.py` | Shared | Simulator loading, rewards, metrics, and legacy helpers |
-| `simulation_core_v2.py` | Shared | Reproducible schedules, rollout, and RNG controls used by V3 |
-| `rff_bandit.py`, `baseline_bandits.py` | Shared | Controller implementations |
-| `support_constraints.py` | Shared | Support diagnostics, penalties, and filtering |
-| `legacy/` | Historical | Earlier scripts |
+| Folder | What you'll find |
+| --- | --- |
+| [neurofeedback/](neurofeedback/) | Experiment runners and shared controller, simulator, and analysis code |
+| [scripts/](scripts/) | Input checks, feature generation, audits, and packaging tools |
+| [tests/](tests/) | Unit and smoke tests |
+| [configs/](configs/) | Frozen V3 settings |
+| [data/](data/) and [artifacts/](artifacts/) | Bundled score files, processed vectors, and saved GP simulators |
+| [reproducibility/](reproducibility/) | Saved research results and checks |
+| [legacy/](legacy/) | Earlier experiments and tools |
 
-V3 reuses some code from the V2 modules. The runbook points to the current entry
-points.
+Run the Python module commands from the repository root.
 
 ## Environment
 
@@ -79,7 +71,7 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-Install `requirements-legacy.txt` only for historical preprocessing or tuning
+Install `legacy/requirements-legacy.txt` only for historical preprocessing or tuning
 scripts.
 
 ## Bundled Inputs
@@ -108,11 +100,11 @@ the [dataset guide](docs/DATASET.md) for file names and vector generation.
 Verify the bundled inputs, compile the code, and run the tests:
 
 ```powershell
-python scripts\verify_bundled_inputs.py
+python -m scripts.verify_bundled_inputs
 python -m compileall .
-python test_experiment_v2.py
-python test_baselines.py
-python test_final_rerun_v3.py
+python -m tests.test_experiment_v2
+python -m tests.test_baselines
+python -m tests.test_final_rerun_v3
 ```
 
 ## Running V3
@@ -121,7 +113,7 @@ The [runbook](docs/FINAL_RERUN_RUNBOOK.md) covers quick runs, full experiments,
 and results processing. Print its PowerShell commands with:
 
 ```powershell
-python scripts\print_final_rerun_commands.py
+python -m scripts.print_final_rerun_commands
 ```
 
 ## Results and Reproducibility

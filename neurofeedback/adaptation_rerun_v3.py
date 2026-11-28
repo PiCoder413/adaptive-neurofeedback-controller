@@ -7,8 +7,8 @@ from pathlib import Path
 
 import numpy as np
 
-import final_experiment_v2 as legacy
-from final_rerun_v3 import (
+from neurofeedback import final_experiment_v2 as legacy
+from neurofeedback.final_rerun_v3 import (
     apply_v3_metrics,
     diagnostic_row,
     metadata_for,
@@ -16,7 +16,7 @@ from final_rerun_v3 import (
     trace_rows,
     write_csv_atomic,
 )
-from v3_runtime import (
+from neurofeedback.v3_runtime import (
     DEFAULT_CONFIG_PATH,
     configure_experiment_module,
     finish_manifest,

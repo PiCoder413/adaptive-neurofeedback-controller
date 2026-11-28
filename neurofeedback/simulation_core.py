@@ -5,7 +5,7 @@ from collections import deque
 
 import numpy as np
 
-from support_constraints import (
+from neurofeedback.support_constraints import (
     SupportConfig,
     compute_reward_safe,
     get_local_valid_actions,

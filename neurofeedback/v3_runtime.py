@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import platform
+import shlex
 import subprocess
 import sys
 import uuid
@@ -438,7 +439,7 @@ def configure_experiment_module(exp, config):
 
 
 def support_config(config, mode):
-    from support_constraints import SupportConfig
+    from neurofeedback.support_constraints import SupportConfig
 
     values = config["support"]
     return SupportConfig(
@@ -459,7 +460,8 @@ def support_config(config, mode):
 
 
 def invoked_command():
-    return " ".join([sys.executable, *sys.argv])
+    command = [sys.executable, *sys.orig_argv[1:]]
+    return subprocess.list2cmdline(command) if os.name == "nt" else shlex.join(command)
 
 
 __all__ = [

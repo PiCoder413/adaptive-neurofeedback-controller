@@ -12,8 +12,6 @@
 ## Release Reference
 
 - `RELEASE_METADATA_CHECKLIST.md`: metadata still requiring mentor confirmation.
-- `../MENTOR_HANDOFF.md`: release status and interpretation boundaries.
-- `../PUBLIC_READINESS_REPORT.md`: public-release readiness record.
 
 ## Historical Reference
 

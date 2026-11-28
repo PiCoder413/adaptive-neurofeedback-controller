@@ -68,7 +68,7 @@ results/main/final_linear_v2/detailed_results.csv
 Command for each curated folder:
 
 ```powershell
-python aggregate_results_v2.py `
+python -m legacy.aggregate_results_v2 `
   --results-dir <controller-folder> `
   --bootstrap-resamples 10000 `
   --bootstrap-seed 20260731

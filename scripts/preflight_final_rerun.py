@@ -1,12 +1,9 @@
 """Fail-fast input and provenance preflight for final-rerun-v3."""
 
 import argparse
-import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from v3_runtime import (
+from neurofeedback.v3_runtime import (
     DEFAULT_CONFIG_PATH,
     invoked_command,
     load_config,

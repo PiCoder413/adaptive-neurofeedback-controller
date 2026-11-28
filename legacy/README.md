@@ -1,8 +1,14 @@
 # Legacy Scripts
 
-These scripts document earlier experiment stages and are not the authoritative
-V2 workflow. They are retained for provenance and should not be used to produce
-new reported results.
+These scripts document earlier experiment stages. The main runbook covers V3.
+Run historical modules from the repository root when reproducing earlier work.
+
+- `python -m legacy.adaptation_ablation`: historical V2 adaptation runner.
+- `python -m legacy.aggregate_results_v2`: historical V2 aggregation.
+
+Older result packages record the commands under their original file names.
+For example, use `python -m legacy.aggregate_results_v2` in place of the old
+`python aggregate_results_v2.py` command.
 
 - `final_experiment.py`: predecessor to `final_experiment_v2.py`.
 - `evaluate_baselines.py`: early baseline evaluator.
@@ -16,5 +22,5 @@ new reported results.
 
 Some scripts retain historical hard-coded paths and terminology. They have not
 been modernized because doing so could obscure the provenance of earlier runs.
-Install both `requirements.txt` and `requirements-legacy.txt` before using a
+Install both `requirements.txt` and `legacy/requirements-legacy.txt` before using a
 historical preprocessing or tuning script.

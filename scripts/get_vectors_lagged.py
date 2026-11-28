@@ -12,7 +12,7 @@ import h5py
 import numpy as np
 
 
-REPO_ROOT = Path(__file__).resolve().parent
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def parse_args():

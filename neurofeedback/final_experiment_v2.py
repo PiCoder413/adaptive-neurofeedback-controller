@@ -4,7 +4,8 @@ This runner preserves the original local paths and hyperparameters while adding
 balanced rest initialization, separated policy/environment randomness, explicit
 environment schedules, mirror reuse, and resumable fold-level outputs.
 
-Use ``final_rerun_v3.py`` for the current frozen experiment. V3 imports shared
+Use ``python -m neurofeedback.final_rerun_v3`` for the current experiment.
+V3 imports shared
 training helpers from this module to preserve the audited controller behavior.
 """
 
@@ -21,16 +22,16 @@ from pathlib import Path
 
 import numpy as np
 
-from baseline_bandits import BayesianLinearThompsonBandit, BootstrappedMLPThompsonBandit
-from rff_bandit import RFFThompsonBandit
-from simulation_core_v2 import (
+from neurofeedback.baseline_bandits import BayesianLinearThompsonBandit, BootstrappedMLPThompsonBandit
+from neurofeedback.rff_bandit import RFFThompsonBandit
+from neurofeedback.simulation_core_v2 import (
     episode_metrics,
     load_simulators,
     make_rest_seed_indices,
     run_episode_v2,
     stable_seed,
 )
-from support_constraints import SupportConfig, build_support_stats
+from neurofeedback.support_constraints import SupportConfig, build_support_stats
 
 
 SIMULATOR_DIR = r"C:\Users\bhara\OneDrive\Desktop\gp_patient_simulators_full"
@@ -578,7 +579,7 @@ def resolve_args(args):
 def main():
     args = parse_args()
     if args.config:
-        from final_rerun_v3 import run as run_final_rerun_v3
+        from neurofeedback.final_rerun_v3 import run as run_final_rerun_v3
 
         if not args.results_dir:
             raise SystemExit("--results-dir is required with --config")

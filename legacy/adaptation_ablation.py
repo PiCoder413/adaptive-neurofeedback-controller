@@ -9,8 +9,8 @@ from pathlib import Path
 
 import numpy as np
 
-import final_experiment_v2 as exp
-from aggregate_results_v2 import aggregate_subject_level
+from neurofeedback import final_experiment_v2 as exp
+from legacy.aggregate_results_v2 import aggregate_subject_level
 
 
 METHODS = ["rff_ts", "linear_ts"]
@@ -261,7 +261,7 @@ def parse_args():
 def main():
     args = parse_args()
     if args.config:
-        from adaptation_rerun_v3 import run as run_adaptation_v3
+        from neurofeedback.adaptation_rerun_v3 import run as run_adaptation_v3
 
         if not args.results_dir:
             raise SystemExit("--results-dir is required with --config")

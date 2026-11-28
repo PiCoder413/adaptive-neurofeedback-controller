@@ -21,6 +21,8 @@ jobs:
       - name: Compile Python sources
         run: python -m compileall .
       - name: Run V2 unit tests
-        run: python test_experiment_v2.py
+        run: python -m tests.test_experiment_v2
       - name: Run baseline smoke checks
-        run: python test_baselines.py
+        run: python -m tests.test_baselines
+      - name: Run V3 unit tests
+        run: python -m tests.test_final_rerun_v3

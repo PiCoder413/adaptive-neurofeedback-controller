@@ -11,14 +11,14 @@ from pathlib import Path
 import joblib
 import numpy as np
 
-from final_experiment_v2 import (
+from neurofeedback.final_experiment_v2 import (
     LAG_DEPTH,
     SIM_KERNEL,
     SIMULATOR_DIR,
     SUBJECTS,
     TRAINING_VECTOR_DIR,
 )
-from simulation_core_v2 import gp_predict_original_units, gp_std_original_units
+from neurofeedback.simulation_core_v2 import gp_predict_original_units, gp_std_original_units
 
 
 def finite_metrics(y_true, y_pred):
@@ -517,7 +517,7 @@ def parse_args():
 def main():
     args = parse_args()
     if args.config:
-        from simulator_validation_v3 import run as run_validation_v3
+        from neurofeedback.simulator_validation_v3 import run as run_validation_v3
 
         run_validation_v3(args)
         return

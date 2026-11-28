@@ -8,8 +8,8 @@ from pathlib import Path
 
 import numpy as np
 
-from final_rerun_v3 import write_csv_atomic
-from v3_runtime import (
+from neurofeedback.final_rerun_v3 import write_csv_atomic
+from neurofeedback.v3_runtime import (
     DEFAULT_CONFIG_PATH,
     EXPERIMENT_VERSION,
     METRIC_SCHEMA_VERSION,

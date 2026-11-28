@@ -9,8 +9,8 @@ from pathlib import Path
 
 import numpy as np
 
-import final_experiment_v2 as exp
-from baseline_bandits import BootstrappedMLPThompsonBandit
+from neurofeedback import final_experiment_v2 as exp
+from neurofeedback.baseline_bandits import BootstrappedMLPThompsonBandit
 
 
 class AuditedMLPBandit(BootstrappedMLPThompsonBandit):
@@ -266,7 +266,7 @@ def write_markdown(path, decision, reasons, rows, quick=False):
                 f"nonfinite={row['nonfinite_prediction_count']}, random_after_fit={float(row['fraction_random_fallback_after_fitting']):.3f}"
             )
     if decision != "PASS_MAIN":
-        lines.extend(["", "## Follow-Up", "", "Run one narrow sensitivity check only after reviewing these diagnostics:", "", "```powershell", "python mlp_baseline_audit.py --seed 42 --results-dir results\\mlp_audit_sensitivity", "```"])
+        lines.extend(["", "## Follow-Up", "", "Run one narrow sensitivity check only after reviewing these diagnostics:", "", "```powershell", "python -m scripts.mlp_baseline_audit --seed 42 --results-dir results\\mlp_audit_sensitivity", "```"])
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 

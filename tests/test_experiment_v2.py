@@ -3,20 +3,20 @@ import unittest
 
 import numpy as np
 
-from final_experiment_v2 import make_bandit, representation_seed_for
-from aggregate_results_v2 import aggregate_subject_level
-from baseline_bandits import BayesianLinearThompsonBandit
-import linear_trace_audit
-from linear_trace_audit import configure_paths, parse_args as parse_linear_trace_args
-from rff_bandit import RFFThompsonBandit
-from simulation_core_v2 import (
+from neurofeedback.final_experiment_v2 import make_bandit, representation_seed_for
+from legacy.aggregate_results_v2 import aggregate_subject_level
+from neurofeedback.baseline_bandits import BayesianLinearThompsonBandit
+from scripts import linear_trace_audit
+from scripts.linear_trace_audit import configure_paths, parse_args as parse_linear_trace_args
+from neurofeedback.rff_bandit import RFFThompsonBandit
+from neurofeedback.simulation_core_v2 import (
     gp_std_original_units,
     make_rest_seed_indices,
     run_episode_v2,
     stable_seed,
 )
-from support_constraints import SupportConfig
-from validate_simulators import rollout_blocks, train_validation_rq_gp
+from neurofeedback.support_constraints import SupportConfig
+from neurofeedback.validate_simulators import rollout_blocks, train_validation_rq_gp
 
 
 class FakeGP:

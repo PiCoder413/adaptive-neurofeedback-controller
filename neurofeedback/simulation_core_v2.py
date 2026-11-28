@@ -14,14 +14,14 @@ from collections import deque
 
 import numpy as np
 
-from simulation_core import (
+from neurofeedback.simulation_core import (
     compute_downward_volatility,
     compute_laterality_slope,
     compute_reward,
     load_seed_windows,
     load_simulators,
 )
-from support_constraints import (
+from neurofeedback.support_constraints import (
     SupportConfig,
     compute_reward_safe,
     get_local_valid_actions,

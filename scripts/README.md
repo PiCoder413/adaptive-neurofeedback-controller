@@ -1,19 +1,17 @@
 # Utility Scripts
 
-These scripts support the V3 workflow; they are not experiment methods.
+Run these modules from the repository root with `python -m scripts.<name>`.
+The [V3 runbook](../docs/FINAL_RERUN_RUNBOOK.md) shows the full commands.
 
 | Script | Role |
 | --- | --- |
-| `preflight_final_rerun.py` | Validate external inputs, configuration, versions, Git state, and hashes before a run |
-| `verify_bundled_inputs.py` | Verify the included OpenNeuro score files and frozen V3 artifacts against their manifests |
-| `print_final_rerun_commands.py` | Print the ordered PowerShell runbook commands |
-| `compare_quick_repro.py` | Compare two quick reproducibility attempts |
-| `audit_final_rerun_v3.py` | Check combinations, traces, paired schedules, metrics, and provenance |
-| `finalize_v3_manifest.py` | Create the final SHA-256 artifact inventory |
-| `package_reproducibility_v3.py` | Build the compact V3 evidence package |
-
-Unit and smoke checks remain in the root `test_*.py` files because they import
-the root research modules directly.
-
-The final runbook uses the checked-in inputs under `data/` and `artifacts/`;
-machine-specific simulator and vector paths are no longer required.
+| `print_final_rerun_commands` | Print the PowerShell commands |
+| `verify_bundled_inputs` | Verify the bundled score files, vectors, and models |
+| `preflight_final_rerun` | Check run inputs, configuration, Git state, and dependencies |
+| `compare_quick_repro` | Compare two quick runs |
+| `audit_final_rerun_v3` | Check saved traces, paired schedules, and metrics |
+| `finalize_v3_manifest` | List final output files and their SHA-256 hashes |
+| `package_reproducibility_v3` | Build the compact results package |
+| `get_vectors_lagged` | Regenerate features and targets from XP1 scores |
+| `linear_trace_audit`, `mlp_baseline_audit` | Run the supporting controller audits |
+| `results_explorer` | Browse local results in an optional web UI |

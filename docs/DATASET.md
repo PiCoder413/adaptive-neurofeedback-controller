@@ -45,7 +45,7 @@ and OpenNeuro Git-annex MD5 identities.
 
 ## Variables Used
 
-`get_vectors_lagged.py` reads the `NF_eeg` group and these keys:
+`scripts/get_vectors_lagged.py` reads the `NF_eeg` group and these keys:
 
 | Key | Use in this project |
 | --- | --- |
@@ -66,7 +66,7 @@ laterality(t) = (left_power(t) - right_power(t))
 
 Positive values indicate left-dominant filtered power; negative values indicate
 right-dominant filtered power. The small denominator constant is implemented in
-`get_vectors_lagged.py`.
+`scripts/get_vectors_lagged.py`.
 
 ## Ordered Transitions
 
@@ -140,7 +140,7 @@ regenerating vectors.
 To regenerate vectors into a new ignored directory:
 
 ```powershell
-python get_vectors_lagged.py `
+python -m scripts.get_vectors_lagged `
   --input-dir .\data\xp1_scores `
   --output-dir .\generated\task_feature_vectors_lagged_FIXED
 ```
@@ -176,7 +176,7 @@ Raw paths are machine-specific. Set local variables and pass them explicitly:
 $simulators = (Resolve-Path ".\artifacts\gp_patient_simulators_full").Path
 $vectors = (Resolve-Path ".\artifacts\task_feature_vectors_lagged_FIXED").Path
 
-python final_rerun_v3.py `
+python -m neurofeedback.final_rerun_v3 `
   --config configs\final_rerun_v3.json `
   --quick `
   --simulator-dir $simulators `
@@ -184,8 +184,8 @@ python final_rerun_v3.py `
   --results-dir results\final_rerun_v3_path_check
 ```
 
-`validate_simulators.py`, `adaptation_rerun_v3.py`, and
-`linear_trace_audit.py` accept the same two path overrides. Historical defaults
+`neurofeedback/validate_simulators.py`, `neurofeedback/adaptation_rerun_v3.py`, and
+`scripts/linear_trace_audit.py` accept the same two path overrides. Historical defaults
 remain in compatibility modules so the original local pipeline is not broken.
 
 ## Distribution Boundary

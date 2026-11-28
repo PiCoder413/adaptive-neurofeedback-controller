@@ -23,15 +23,15 @@ from pathlib import Path
 
 import numpy as np
 
-from baseline_bandits import BayesianLinearThompsonBandit, BootstrappedMLPThompsonBandit
-from rff_bandit import RFFThompsonBandit
-from simulation_core import (
+from neurofeedback.baseline_bandits import BayesianLinearThompsonBandit, BootstrappedMLPThompsonBandit
+from neurofeedback.rff_bandit import RFFThompsonBandit
+from neurofeedback.simulation_core import (
     compute_downward_volatility,
     compute_laterality_slope,
     load_simulators,
     run_episode,
 )
-from support_constraints import SupportConfig, build_support_stats
+from neurofeedback.support_constraints import SupportConfig, build_support_stats
 
 
 SIMULATOR_DIR = r"C:\Users\bhara\OneDrive\Desktop\gp_patient_simulators_full"

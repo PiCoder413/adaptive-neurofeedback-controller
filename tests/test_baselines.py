@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from baseline_bandits import BayesianLinearThompsonBandit, BootstrappedMLPThompsonBandit
+from neurofeedback.baseline_bandits import BayesianLinearThompsonBandit, BootstrappedMLPThompsonBandit
 
 
 def has_sklearn():

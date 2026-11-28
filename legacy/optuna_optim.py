@@ -36,8 +36,8 @@ ARCHITECTURE OVERVIEW:
 
 import numpy as np
 
-from rff_bandit import RFFThompsonBandit
-from simulation_core import (
+from neurofeedback.rff_bandit import RFFThompsonBandit
+from neurofeedback.simulation_core import (
     compute_downward_volatility,
     compute_laterality_slope,
     load_simulators,
