@@ -1,0 +1,727 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=0.82in]{geometry}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{booktabs,tabularx,array,longtable,multirow}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{placeins}
+\usepackage{float}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{setspace}
+\usepackage{siunitx}
+\usepackage{adjustbox}
+\usepackage{url}
+\hypersetup{pdftitle={Support-Aware Kernelized Contextual Bandits for Simulation-Based Adaptive Neurofeedback Control},pdfauthor={Parthiv Reddy Modulla}}
+
+\graphicspath{{figures/}}
+\setlength{\parindent}{0.22in}
+\setlength{\parskip}{0.13em}
+\setstretch{1.035}
+\captionsetup{font=small,labelfont=bf}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.55em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.55em}{}
+\titleformat{\subsubsection}{\normalsize\itshape}{\thesubsubsection}{0.55em}{}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[C]{\scriptsize Support-Aware Kernelized Contextual Bandits for Simulation-Based Adaptive Neurofeedback Control}
+\fancyfoot[C]{\thepage}
+\setlength{\headheight}{14pt}
+
+\newcommand{\lat}{\ell}
+\newcommand{\RFF}{\textsc{RFF--TS}}
+\newcommand{\LinTS}{\textsc{Linear--TS}}
+\newcommand{\Mirror}{\textsc{Mirror}}
+\newcommand{\meanlat}{\overline{\lat}}
+\newcommand{\CI}[2]{[#1,\,#2]}
+\newcommand{\pos}{\phantom{-}}
+
+\title{\textbf{Support-Aware Kernelized Contextual Bandits for\\Simulation-Based Adaptive Neurofeedback Control}}
+\author{Parthiv Reddy Modulla\\\small Westside High School, Omaha, Nebraska, USA}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Neurofeedback protocols often rely on fixed feedback mappings or threshold adjustments, despite differences in how participants respond to training. We investigate whether a nonlinear reward model allows a feedback controller to adapt online without iterative retraining. Random Fourier feature Thompson sampling (RFF--TS) combines a fixed nonlinear feature map with closed-form Bayesian updates. We compare it with linear Thompson sampling (Linear--TS) and bounded mirror feedback in ten Gaussian process (GP) simulators fitted to XP1 motor-imagery EEG data, pretraining each learned controller on nine simulators and evaluating it on the tenth.
+
+Under a reward penalty for departures from empirical support (Soft), RFF--TS increased mean laterality over mirror by 0.109 (95\% subject-bootstrap interval 0.008 to 0.226), although three simulators accounted for most of the gain. Online RFF--TS updates increased mean laterality by 0.0266 (0.0048 to 0.0594) relative to a frozen posterior, whereas Linear--TS had zero online-minus-frozen effects. This responsiveness did not translate into consistently higher mean laterality than Linear--TS. The RFF gain over mirror fell from 0.149 without support controls to 0.013 when the penalty was combined with local action filtering.
+
+The simulator validation revealed a tension: one-step prediction was strong (mean $R^2=0.860$), yet action-free models performed slightly better, and 79-step recursive predictions had a mean trajectory correlation of only 0.170. The gains depend on the learned action response, which has not been independently validated. These results concern the fitted environments; neither a human neurofeedback benefit nor the physiological direction of the derived laterality index has been established.
+
+\end{abstract}
+
+\textbf{Keywords:} neurofeedback; contextual bandits; Thompson sampling; random Fourier features; Gaussian processes; adaptive control; empirical support
+
+\section{Introduction}
+
+Neurofeedback (NF) converts measured neural activity into feedback intended to help participants learn to regulate that activity \cite{Sitaram2017,Sulzer2013}. Participants differ substantially in how they respond to training, yet many protocols still rely on fixed feedback mappings or simple threshold adjustments \cite{Alkoby2018,Haugg2021}. This mismatch motivates the question we study: can a feedback algorithm learn, from recent neural activity, which feedback value to present next?
+
+NF training is a loop between participant and algorithm. The participant explores cognitive strategies, and the feedback rule determines how the resulting neural activity is reinforced \cite{Lubianiker2022}. We study the algorithm's side of this loop: learning a policy that selects feedback values and updates itself from the observed response.
+
+Previous adaptive NF studies have adjusted thresholds or difficulty, and neuroadaptive Bayesian optimization has selected experimental tasks or parameters \cite{Bauer2015,Bauer2016,Lorenz2016,Lorenz2017,Lorenz2018}. Our decisions occur at a finer timescale, with a feedback value selected at each simulated transition (4 Hz). We formulate this as a contextual bandit because the objective is the immediate reward from the next transition. Given current laterality and four lagged values, the controller selects one of 50 feedback actions and then updates its reward model.
+
+Two practical constraints shaped our choice of model. First, data are limited: XP1 provides 783 usable transitions per participant, all recorded under the original feedback protocol. Second, the controller must keep learning as observations accumulate. In each fold, it receives 14,220 simulated reward observations during pretraining and another 790 during online evaluation. Exact kernel methods can capture nonlinear structure, but their cost grows as observations accumulate. We therefore approximate a nonlinear kernel with a fixed map of 100 random Fourier features (RFFs) \cite{Rahimi2007}. Each feature is a cosine of a randomly sampled projection of the input with a random phase. Because reward is modeled as a linear function of these nonlinear features, Bayesian posterior updates remain in closed form, without iterative retraining or an expanding kernel matrix.
+
+We use this representation in a Thompson-sampling controller (\RFF{}) and compare it with a linear-feature controller that uses the same Bayesian update rule, as well as bounded mirror feedback. The comparison asks whether the nonlinear representation changes which actions the controller can learn to prefer and whether this translates into better simulated outcomes.
+
+The limited action coverage in XP1 also affects how we can evaluate the controllers. Feedback actions were not randomized, so a fitted simulator can reproduce predictive associations between action and state while misrepresenting what an imposed action actually does. A controller might then exploit the fitted model in regions where the data provide little guidance. We test whether penalizing or excluding actions outside locally observed ranges changes the resulting policies. These constraints measure agreement with the recorded data, not physiological safety.
+
+We investigate these questions using ten subject-specific simulators. To distinguish prediction from controller transfer, we keep chronological simulator validation separate from evaluation on a simulator excluded from controller pretraining. We use this setup to:
+\begin{enumerate}[leftmargin=1.45em,itemsep=0.12em]
+\item Compare nonlinear and linear reward representations using the same Bayesian update rule, alongside bounded mirror feedback.
+\item Examine how unrestricted actions, a reward penalty, and a local action filter affect controller behavior and simulated performance.
+\item Compare online and frozen pretrained controllers to isolate the effect of posterior updating during evaluation.
+\end{enumerate}
+
+The nonlinear representation changed how the controller responded to reward shaping and posterior updates, but did not consistently yield higher mean laterality than the linear representation. The RFF Soft gain over mirror was concentrated in a few simulators, and hard filtering substantially reduced the unrestricted RFF gain. These findings make the simulator itself an important part of the analysis: we must distinguish how well it predicts individual transitions from how well it reproduces longer trajectories (Sections~\ref{sec:simvalidation} and~\ref{sec:simlimits}).
+
+\section{Related Work}
+
+\subsection{Adaptive closed-loop decision making}
+
+Bauer and Gharabaghi studied Bayesian reinforcement learning for adaptive threshold control in restorative brain--computer interfaces, followed by work that adjusted neurofeedback difficulty according to mental effort \cite{Bauer2015,Bauer2016}. Our controller makes a different kind of decision: it selects a feedback value from a discrete action space using a sampled reward model conditioned on the current state window and candidate action.
+
+The ``Automatic Neuroscientist'' framework extended neuroadaptive decision making to experimental design by optimizing perceptual stimuli from real-time fMRI. Subsequent work searched across cognitive tasks and refined parameters such as difficulty and problem structure \cite{Lorenz2016,Lorenz2017,Lorenz2018}. Whereas those methods choose experimental conditions, our controller operates within a given task and makes a decision at each feedback transition.
+
+This repeated decision structure resembles the use of contextual bandits in mobile health. Tewari and Murphy formulate just-in-time interventions as repeated context--action--reward decisions, and Lei et al. develop an online actor--critic algorithm for this setting \cite{Tewari2017,Lei2017}. In our application, the action is a scalar feedback value within a simulated brain--computer interface (BCI) loop.
+
+\subsection{Contextual bandits and finite kernel approximations}
+
+Thompson sampling balances exploration and exploitation by drawing from a posterior distribution over reward models \cite{Agrawal2013,Russo2018}. Kernelized bandit methods extend this general approach to nonlinear reward functions \cite{Valko2013,Chowdhury2017}, though exact kernel representations grow more costly as observations accumulate.
+
+A fixed randomized feature map approximates a shift-invariant kernel without requiring the model to retain a growing kernel matrix \cite{Rahimi2007}. With RFF--TS, the sampled reward can vary nonlinearly with the action while the posterior remains a fixed-dimensional Gaussian. To examine the role of the feature map, our linear baseline uses the same action grid, posterior-sampling rule, reward, and training exposure, replacing the nonlinear features with the original inputs and an intercept.
+
+The use of fitted simulators also connects our study to offline reinforcement learning, where policies can exploit model errors in poorly covered regions of the data \cite{Fujimoto2019,Kumar2020}. Conservative contextual bandits constrain performance relative to a baseline, while safe GP bandits impose explicit constraints \cite{Kazerouni2017,Amani2020}. Our penalty and local percentile filter serve a narrower purpose: they allow us to examine how sensitive controller performance is to the range of actions observed in the training logs.
+
+\section{Dataset and Preprocessing}
+
+\subsection{XP1 neurofeedback data}
+
+We used the EEG neurofeedback condition from XP1, an open simultaneous EEG--fMRI motor-imagery dataset with ten participants \cite{Perronnet2017,Lioi2020}. Participants performed right-hand kinesthetic motor imagery while viewing feedback. Each NF run alternated ten 20-second rest blocks with ten 20-second task blocks. The released derivatives contain left- and right-motor-cortex EEG band-power measures and the recorded feedback signal \cite{Mano2017,Lioi2020}.
+
+We calculated the following laterality index from the stored left and right filtered-power values:
+\begin{equation}
+\lat_t=\frac{P_{L,t}-P_{R,t}}{P_{L,t}+P_{R,t}+10^{-9}},
+\end{equation}
+Here, a higher index indicates a greater left-relative-to-right value of the stored filtered-power measures. The controller aims to increase this index, which ranges approximately from $-1$ to $1$. Whether that direction corresponds to an increase in the original XP1 feedback score depends on the normalization of the stored measures, which we have not yet verified.
+
+The derivative series were analyzed at 4 Hz, giving 80 observations and 79 next-step transitions in each 20-second task block. Across ten blocks, this yields 790 candidate transitions per participant.
+
+\subsection{Lag vectors and block initialization}
+
+The controller conditions on a short history of laterality. The transition context was
+\begin{equation}
+\mathbf{c}_t=[\lat_t,\lat_{t-1},\lat_{t-2},\lat_{t-3},\lat_{t-4}]^\top\in\mathbb{R}^{5}.
+\end{equation}
+Appending the feedback value at the current time produced
+\begin{equation}
+\mathbf{x}_t=[\mathbf{c}_t^\top,a_t]^\top\in\mathbb{R}^{6},\qquad y_t=\lat_{t+1}.
+\label{eq:transitionvector}
+\end{equation}
+The action and laterality history at time $t$ are used to predict laterality at $t+1$. At each task-block start, the preceding rest samples initialize the lag window.
+
+After excluding rows with non-finite features or targets, 783 of the 790 candidate transitions remained for each subject. We used the first 704 to fit each simulator and the last 79 for validation. In each controller fold, support construction used all 783 rows from each of the nine other subjects. Simulated episodes could still contain the full 790 decisions because each block started from a valid empirical rest window.
+
+\section{Methods}
+
+\subsection{Evaluation design: two distinct holdouts}
+
+The two holdouts in our evaluation answer different questions (Figure~\ref{fig:pipeline}). The first tests the simulators themselves: each GP was fitted to its subject's first 704 of 783 finite transitions, reserving the last 79 for one-step and recursive validation. The second tests the controllers using a leave-one-subject-out split across the fitted simulators. In the fold for subject $s$, controller pretraining used the other nine simulators, and support construction used their logged transitions. We then evaluated the controller on the fitted simulator for $s$.
+
+This second holdout evaluates transfer across learned environments rather than generalization to an unseen person. The evaluation simulator was itself fitted to subject $s$'s first 704 transitions, but the controller had not used that subject's logged rows for pretraining or support construction. This design tests performance after transfer; without a cold-start comparator, it cannot establish the benefit of pretraining.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.99\textwidth]{figure1_evaluation_pipeline.pdf}
+\caption{Two separate holdouts. Each simulator is fitted on 704 chronological transitions and validated on 79. For controller evaluation, subject $s$ is excluded from controller pretraining and support construction. Paired policies use the same rest-window permutation and simulator-noise schedule.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Participant-specific Gaussian process simulators}
+
+For subject $s$, let $\mu_s(\mathbf{x})$ denote the posterior mean of a GP with a Rational Quadratic kernel plus white noise \cite{Rasmussen2006}. We standardized inputs and targets during fitting. During controller rollouts, we converted the GP mean back to laterality units, clipped it, added Gaussian noise, and clipped again:
+\begin{align}
+\widehat{\lat}_{s,t+1}&=\operatorname{clip}\!\left(\mu_s(\mathbf{x}_t),-1,1\right),\\
+\varepsilon_t&\sim\mathcal{N}(0,0.02^2),\\
+\lat_{t+1}&=\operatorname{clip}\!\left(\widehat{\lat}_{s,t+1}+\varepsilon_t,-1,1\right).
+\label{eq:simtransition}
+\end{align}
+The generated $\lat_{t+1}$ then enters the lag window for the next decision. Rather than draw transition noise from the GP's predictive variance, we used a fixed noise SD of 0.02 throughout controller rollouts and retained the predictive standard deviations for validation. The effect of this noise assumption on policy performance was not tested.
+
+To judge the predictive fidelity of the simulators, we compared one-step predictions from persistence, linear lag autoregression, a matched pair of Rational Quadratic GPs with and without action input, and the fitted action-augmented GP used in controller rollouts. All five models were tested on the same 79 chronological validation transitions. One-step accuracy, however, does not guarantee realistic trajectories, because a recursive rollout feeds the model's own predictions back as inputs. We tested the rollout GP by replaying the same 79 logged actions, feeding predictions back into the lag window without added noise. At discontinuities in the recorded sequence, we reset the window to the corresponding observed lags (Appendix~\ref{sec:audits}).
+
+\subsection{Reward and action space}
+
+Let $\Delta_t=\lat_{t+1}-\lat_t$. The base reward was asymmetric:
+\begin{equation}
+r_t^{\mathrm{base}}=
+\begin{cases}
+\Delta_t,&\Delta_t>0,\\
+2.5\Delta_t,&\Delta_t<0,\\
+0,&\Delta_t=0.
+\end{cases}
+\label{eq:base_reward}
+\end{equation}
+A decrease incurs a penalty 2.5 times the reward for an equally large increase. This asymmetry encodes a preference for avoiding drops in the index; the bandit optimizes immediate reward.
+
+To keep the action search finite, we used a grid of 50 equally spaced feedback values:
+\begin{equation}
+\mathcal{A}=\left\{-0.70+j\frac{1.20}{49}:j=0,\ldots,49\right\}.
+\end{equation}
+The bounds were chosen to cover the main range of recorded feedback values and were also applied to the mirror comparator.
+
+\subsection{Random Fourier feature Thompson sampling}
+
+The RFF map approximates a Rational Quadratic kernel through randomly sampled frequencies. Let $\mathbf{z}=[\mathbf{c}^\top,a]^\top\in\mathbb{R}^{6}$ and let $m=100$. For feature $j$, using the shape--scale parameterization of the Gamma distribution,
+\begin{align}
+\tau_j&\sim\operatorname{Gamma}\!\left(\alpha_{\mathrm{RQ}},\frac{1}{\alpha_{\mathrm{RQ}}\lambda^2}\right),\\
+\mathbf{w}_j&\sim\mathcal{N}(\mathbf{0},\tau_j\mathbf{I}_6),\qquad b_j\sim\operatorname{Uniform}(0,2\pi),\\
+\boldsymbol{\phi}(\mathbf{z})&=\sqrt{\frac{2}{m}}\cos(\mathbf{W}\mathbf{z}+\mathbf{b}),
+\end{align}
+where the length scale is $\lambda=0.5$, $\alpha_{\mathrm{RQ}}=1$, and cosine is applied elementwise. Conditional on $\tau_j$, the Gaussian frequency distribution corresponds to a squared-exponential kernel with inverse squared length scale $\tau_j$. Mixing over the Gamma-distributed $\tau_j$ yields the Rational Quadratic kernel in expectation. We used a Gaussian posterior over reward weights with an isotropic prior:
+\begin{equation}
+\boldsymbol{\theta}\sim\mathcal{N}(\boldsymbol{\mu},\boldsymbol{\Sigma}),\qquad
+\boldsymbol{\mu}_0=\mathbf{0},\quad \boldsymbol{\Sigma}_0=\mathbf{I}_{100}.
+\end{equation}
+
+At each decision, Thompson sampling drew
+\begin{equation}
+\widetilde{\boldsymbol{\theta}}_t=\boldsymbol{\mu}_t+
+\operatorname{chol}\!\left(\alpha_{\mathrm{exp}}\boldsymbol{\Sigma}_t+10^{-9}\mathbf{I}\right)\boldsymbol{\xi},
+\qquad \boldsymbol{\xi}\sim\mathcal{N}(\mathbf{0},\mathbf{I}),
+\end{equation}
+and selected the eligible action maximizing
+$\boldsymbol{\phi}([\mathbf{c}_t^\top,a]^\top)^\top\widetilde{\boldsymbol{\theta}}_t$.
+The covariance multiplier $\alpha_{\mathrm{exp}}$ was 1.0 during pretraining and 0.1 during evaluation, so evaluation-time draws were more concentrated around the posterior mean.
+
+For reward $r_t$ and noise variance $\sigma_r^2=0.01$, the exact Bayesian linear update was
+\begin{align}
+\mathbf{v}_t&=\boldsymbol{\Sigma}_t\boldsymbol{\phi}_t,\label{eq:posterior_update_start}\\
+d_t&=\sigma_r^2+\boldsymbol{\phi}_t^\top\mathbf{v}_t,\\
+\boldsymbol{\Sigma}_{t+1}&=\boldsymbol{\Sigma}_t-\frac{\mathbf{v}_t\mathbf{v}_t^\top}{d_t},\\
+\boldsymbol{\mu}_{t+1}&=\boldsymbol{\mu}_t+\frac{\mathbf{v}_t(r_t-\boldsymbol{\phi}_t^\top\boldsymbol{\mu}_t)}{d_t}.
+\label{eq:posterior_update}
+\end{align}
+The rank-one posterior update costs $O(m^2)$ for $m$ features, independently of the number of previous observations. This is the cost of updating the posterior, not the cost of sampling from it or searching the action grid.
+
+\subsection{Baselines}
+
+\paragraph{Bayesian linear Thompson sampling.}
+\LinTS{} used the same action grid, Gaussian posterior sampling, reward, training exposure, and update rule, but replaced the RFF representation with
+\begin{equation}
+\boldsymbol{\phi}_{\mathrm{lin}}(\mathbf{c},a)=[1,\mathbf{c}^\top,a]^\top\in\mathbb{R}^{7}.
+\end{equation}
+This substitution has a structural consequence. For a fixed context, the sampled score is affine in $a$, so a nonzero action coefficient places the maximum at one of the eligible action boundaries. This limits the range of action rankings the linear model can express.
+
+\paragraph{Bounded mirror feedback.}
+The mirror comparator returned current laterality clipped to the global action range:
+\begin{equation}
+a_t^{\mathrm{mirror}}=\operatorname{clip}(\lat_t,-0.70,0.50).
+\end{equation}
+We paired mirror and learned-controller trajectories using identical environment schedules.
+
+\subsection{Empirical-support controls}
+
+Sparse coverage of logged actions makes extrapolation a concern when a controller chooses feedback values that are unlike those previously recorded. We characterize this coverage locally using both context distance and the actions observed in nearby contexts. For each controller fold, we computed support statistics from the $9\times783=7047$ finite transitions of the other nine subjects. For a query context $\mathbf{c}$, $a_5(\mathbf{c})$ and $a_{95}(\mathbf{c})$ are the fifth and 95th percentiles of actions paired with its 50 nearest training contexts. The context distance uses the nearest training context. We normalize it by $d_{95}^{\mathrm{train}}$, the 95th percentile of second-nearest-neighbor distances within the training data, excluding each point's zero-distance match with itself. The support terms are
+\begin{align}
+D_{\mathrm{ctx}}(\mathbf{c})&=\frac{\min_i\|\mathbf{c}-\mathbf{c}_i\|_2}{d_{95}^{\mathrm{train}}+10^{-8}},\\
+V_a(\mathbf{c},a)&=\max(a_5(\mathbf{c})-a,0)^2+\max(a-a_{95}(\mathbf{c}),0)^2,\\
+D_{\mathrm{OOD}}(\mathbf{c},a)&=D_{\mathrm{ctx}}(\mathbf{c})+V_a(\mathbf{c},a).
+\end{align}
+We call $D_{\mathrm{OOD}}$ the out-of-distribution (OOD) support score. An action-support violation occurs when $a$ is outside $[a_5(\mathbf{c}),a_{95}(\mathbf{c})]$.
+
+We also penalized generated transitions that depart from the ranges observed in the training data. The jump threshold $q_{95}^{\Delta}$ is the 95th percentile of $|y-\lat_t|$ in the fold-training rows. The saturation limits $q_5^{\lat}$ and $q_{95}^{\lat}$ are the fifth and 95th percentiles of the training laterality values. We define
+\begin{align}
+J_t&=\max(|\lat_{t+1}-\lat_t|-q_{95}^{\Delta},0),\\
+S_{L,t}&=\max(q_5^{\lat}-\lat_{t+1},0),\qquad
+S_{H,t}=\max(\lat_{t+1}-q_{95}^{\lat},0).
+\end{align}
+We compared three modes:
+\begin{itemize}[leftmargin=1.35em,itemsep=0.12em]
+\item \textbf{Off:} all 50 actions were eligible and $r_t=r_t^{\mathrm{base}}$.
+\item \textbf{Soft:} all actions remained eligible, but the reward included support, jump, and saturation penalties.
+\item \textbf{Hard:} the Soft reward was retained and eligible actions were restricted to the local percentile interval.
+\end{itemize}
+For Soft and Hard,
+\begin{equation}
+r_t=r_t^{\mathrm{base}}-0.10J_t^2-0.10(S_{L,t}^2+S_{H,t}^2)-0.05D_{\mathrm{OOD}}(\mathbf{c}_t,a_t).
+\label{eq:supportreward}
+\end{equation}
+The action-change penalty was zero. If the Hard filter left fewer than three actions, we used the global fold-training fifth-to-95th-percentile interval. If that also left fewer than three, we used the three grid actions nearest the local median.
+
+\subsection{Controller pretraining, evaluation, and online adaptation}
+
+Each episode contained ten independently initialized blocks of 79 transitions ($T=790$). We used each empirical rest window once per episode in random order. In each controller fold, two pretraining episodes on each of the nine training simulators gave
+\begin{equation}
+9\times2\times790=14{,}220\ \text{posterior updates}.
+\end{equation}
+Online evaluation added 790 updates. The base seeds were 42, 0, and 1. Separate random streams determined environment noise and rest-window order, Thompson draws, and the RFF feature map. Within each fold and seed, the RFF runs shared the same feature map across Off, Soft, and Hard, and paired policies shared the same environment schedule.
+
+For the adaptation comparison, we chose Soft because it modifies reward without removing any of the 50 candidate actions. This avoids mixing the effect of posterior updates with the changing action set under Hard. After pretraining, we made two copies of each controller: one retained its pretrained posterior throughout evaluation, while the other applied Eqs.~\ref{eq:posterior_update_start}--\ref{eq:posterior_update} after every transition. With the same environment and policy seeds, the difference between the copies measures the effect of online updating, including the changes in trajectory that follow from altered decisions.
+
+\subsection{Outcomes and statistical aggregation}
+
+The primary outcome was simulated mean-laterality improvement relative to paired bounded mirror:
+\begin{equation}
+\Delta\meanlat=\frac{1}{790}\sum_{b=1}^{10}\sum_{k=1}^{79}
+\left(\lat_{b,k}^{\mathrm{controller}}-\lat_{b,k}^{\mathrm{mirror}}\right).
+\end{equation}
+
+Mean laterality alone, however, cannot distinguish a steady trajectory from one that repeatedly falls and recovers. We therefore use downward variation as a secondary outcome, accumulating decreases in laterality within each block. For block $b$, $\lat_{b,0}^{\mathrm{seed}}$ denotes the empirical initial laterality and $\lat_{b,k}$ the $k$th generated value. Define
+\begin{equation}
+V_{\downarrow}=\sum_{b=1}^{10}\sum_{k=0}^{78}\max(\lat_{b,k}-\lat_{b,k+1},0).
+\end{equation}
+The first transition from the empirical seed is included; the nine jumps between separately initialized blocks are excluded. Improvement is
+\begin{equation}
+\Delta V_{\downarrow}=V_{\downarrow}^{\mathrm{mirror}}-V_{\downarrow}^{\mathrm{controller}},
+\end{equation}
+so positive values indicate less accumulated downward movement than mirror.
+
+To explore how outcomes evolve within an episode, we also measured the ordinary-least-squares slope of the ten block means and the final value of the tenth block, both as controller minus mirror. These measures depend on block order even though paired policies share the same rest-window permutation: the policies may respond differently to a particular window, and permuting the windows changes its contribution to slope and which window supplies the final value. We therefore treat both outcomes as exploratory.
+
+For each subject and condition, we averaged outcomes across the three seeds before calculating the group mean, median, sample SD, and number of positive effects. The unit of resampling is the subject, so the 95\% intervals use 10,000 bootstrap resamples of the ten subject averages (seed 20260731; linear 2.5th and 97.5th percentiles). This gives a descriptive measure of uncertainty across the fitted environments rather than treating the many transitions or seeds as independent subjects. We report 24 mirror-relative comparisons (six controller--support conditions and four outcomes), eight adaptation comparisons, and three post hoc paired RFF-minus-Linear contrasts using the same bootstrap procedure. No multiplicity correction was applied; all intervals are interpreted in the context of this exploratory study.
+
+\section{Results}
+
+\subsection{Simulator validity: strong local prediction, weak recursive fidelity}
+\label{sec:simvalidation}
+
+Before interpreting the controller results, we assessed whether the simulators could reproduce the dynamics on which their decisions depend. The GP used in controller rollouts substantially outperformed persistence in one-step prediction, with mean MAE 0.0641, RMSE 0.0911, and $R^2=0.8597$ (Table~\ref{tab:simvalidation}). Its mean 95\% predictive-interval coverage was 0.919. However, the matched action-free GP and linear lag autoregression performed slightly better on average: adding the logged action did not improve group-level one-step prediction.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Mean one-step validation across ten participant-specific datasets. Lower MAE and RMSE and higher $R^2$ indicate better prediction.}
+\label{tab:simvalidation}
+\begin{tabular}{lccc}
+\toprule
+Model & MAE & RMSE & $R^2$ \\
+\midrule
+Persistence ($\lat_t$) & 0.1146 & 0.1493 & 0.6312 \\
+Linear lag autoregression & 0.0608 & 0.0861 & \textbf{0.8680} \\
+Matched RQ GP, no action & \textbf{0.0596} & \textbf{0.0852} & 0.8675 \\
+Matched RQ GP, with action & 0.0640 & 0.0910 & 0.8599 \\
+Rollout GP, with action & 0.0641 & 0.0911 & 0.8597 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Recursive prediction exposed a much larger gap. When the GP received its own previous predictions as inputs, mean MAE rose to 0.2731 over the 79 validation transitions and RMSE to 0.3256 (Figure~\ref{fig:simvalid}). Mean trajectory correlation was only 0.1702, and the predicted trajectories were much less variable than the observed ones (mean SD 0.0927 versus 0.2585). This discrepancy matters for controller evaluation because simulated policies also encounter the model's generated states at successive decisions.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.83\textwidth]{figure2_simulator_validation.pdf}
+\caption{Per-subject mean absolute error for one-step prediction and 79-step recursive rollout. Recursive validation replayed the logged held-out actions and fed predictions back into the lag state, resetting to observed lags at discontinuities.}
+\label{fig:simvalid}
+\end{figure}
+
+\subsection{Controller effects relative to bounded mirror}
+
+With the Soft penalty, RFF--TS achieved higher mean laterality than bounded mirror in seven of ten simulators, for an average gain of 0.1093 (95\% bootstrap interval 0.0080 to 0.2258; Table~\ref{tab:mainresults}). The scale of the index is approximately $-1$ to $1$, and the SD of the ten paired effects was 0.1827. The improvement in mean laterality did not extend clearly to accumulated decreases: downward-variation improvement averaged 0.2007 ($-3.9632$ to 5.1116), with five positive subjects.
+
+Without the penalty (Off), the RFF mean-laterality gain was larger, at 0.1489 (0.0291 to 0.2868), with eight positive subjects. Imposing the Hard filter reduced that gain to 0.0125 ($-0.0255$ to 0.0566) and worsened downward variation by 1.9753 on average (improvement interval $-3.9637$ to $-0.1188$). Restricting the action set therefore changed the apparent performance substantially.
+
+The linear controller was less sensitive to the support mode. Its Off and Soft trajectories were identical, with a mean-laterality gain of 0.1308 ($-0.0106$ to 0.2853). Under Hard, it retained a gain of 0.1079 (0.0256 to 0.1989), although downward variation was worse than mirror by 4.5182 on average (improvement interval $-9.6965$ to $-0.2947$).
+
+To compare the two representations directly, we calculated paired RFF-minus-Linear mean-laterality effects. The differences were 0.0181 ($-0.0798$ to 0.1584) for Off, $-0.0215$ ($-0.1273$ to 0.1204) for Soft, and $-0.0954$ ($-0.1746$ to $-0.0217$) for Hard. The Off and Soft intervals leave the direction of the difference uncertain; under Hard, the paired contrast favors Linear within these simulators.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Seed-averaged controller effects relative to bounded mirror, summarized across ten subjects. Parentheses show subject-bootstrap 95\% intervals. Positive mean-laterality and downward-variation values favor the controller.}
+\label{tab:mainresults}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{llrrr}
+\toprule
+Controller & Support & Mean laterality improvement & Downward-variation improvement & Positive subjects \\
+\midrule
+\RFF & Off  & 0.1489 (0.0291, 0.2868) & -0.4154 (-6.3825, 5.0911) & 8/10; 4/10 \\
+\RFF & Soft & \textbf{0.1093 (0.0080, 0.2258)} & 0.2007 (-3.9632, 5.1116) & 7/10; 5/10 \\
+\RFF & Hard & 0.0125 (-0.0255, 0.0566) & -1.9753 (-3.9637, -0.1188) & 6/10; 2/10 \\
+\addlinespace
+\LinTS & Off  & 0.1308 (-0.0106, 0.2853) & -1.3472 (-10.8821, 6.2623) & 6/10; 5/10 \\
+\LinTS & Soft & 0.1308 (-0.0106, 0.2853) & -1.3472 (-10.8821, 6.2623) & 6/10; 5/10 \\
+\LinTS & Hard & 0.1079 (0.0256, 0.1989) & -4.5182 (-9.6965, -0.2947) & 7/10; 2/10 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\par\smallskip
+\scriptsize Positive-subject counts are listed as mean laterality; downward variation.
+\end{table}
+
+The averages hide how uneven the effects were (Figure~\ref{fig:subjecteffects} and Appendix B). RFF--TS (Soft) effects ranged from $-0.054$ to 0.418, with a mean of 0.109 but a median of only 0.021. Excluding the largest responder, xp101, left a mean of 0.0749, whereas excluding the three largest responders (xp101, xp104, and xp107) left $-0.0018$ across the remaining seven. This post hoc check illustrates the concentration of the observed gain, not a reason to exclude those subjects.
+
+Removing xp107 left a mean of 0.1098 for RFF Off but $-0.0018$ for RFF Hard. Linear Off and Soft retained a mean of 0.0767 after removing their largest responder, also xp107.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figure3_subject_effects.pdf}
+\caption{Subject-level mean-laterality effects relative to bounded mirror. Small markers are three-seed subject averages; diamonds and horizontal bars are group means and subject-bootstrap 95\% intervals.}
+\label{fig:subjecteffects}
+\end{figure}
+
+\subsection{Exploratory slope and final-state outcomes}
+
+Mean laterality describes performance across the session, but it does not tell us how the block means change over time. RFF--TS (Soft) increased the exploratory block slope by 0.00430 per block (0.00095 to 0.00859) and final laterality by 0.2306 (0.0335 to 0.4573), with eight positive subjects on each measure. By contrast, RFF Off had a near-zero mean slope ($-0.00006$) despite seven positive subjects, and Linear Off and Soft had slightly negative mean slopes (Table~\ref{tab:exploratory}).
+
+Soft was the only RFF--TS or Linear--TS condition with bootstrap intervals above zero for both mean laterality and block slope. Since the blocks were randomly ordered, however, these slopes should not be interpreted as evidence of learning over chronological training sessions.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Exploratory controller effects relative to bounded mirror. Parentheses show subject-bootstrap 95\% intervals.}
+\label{tab:exploratory}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{llrrr}
+\toprule
+Controller & Support & Slope improvement & Final-laterality improvement & Positive subjects \\
+\midrule
+\RFF & Off  & -0.00006 (-0.00721, 0.00578) & 0.2267 (0.0414, 0.4469) & 7/10; 8/10 \\
+\RFF & Soft & \textbf{0.00430 (0.00095, 0.00859)} & \textbf{0.2306 (0.0335, 0.4573)} & 8/10; 8/10 \\
+\RFF & Hard & 0.00297 (-0.00004, 0.00729) & 0.0855 (-0.0118, 0.2406) & 5/10; 6/10 \\
+\addlinespace
+\LinTS & Off  & -0.00183 (-0.00478, 0.00007) & 0.1382 (0.0192, 0.2783) & 3/10; 6/10 \\
+\LinTS & Soft & -0.00183 (-0.00478, 0.00007) & 0.1382 (0.0192, 0.2783) & 3/10; 6/10 \\
+\LinTS & Hard & 0.00248 (-0.00138, 0.00738) & 0.1975 (0.0302, 0.4352) & 6/10; 7/10 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\par\smallskip
+\scriptsize Positive-subject counts are listed as slope; final laterality.
+\end{table}
+
+\subsection{Empirical-support behavior}
+
+The Soft penalty changed the frequency of action-support violations only modestly. It reduced the RFF violation rate from 72.2\% to 68.3\% and left Linear unchanged at 93.0\%. Hard reduced violations to 0\% for RFF and 0.004\% for Linear, as expected from the filtering rule apart from possible fallbacks. It also shrank the eligible action set from 50 to an average of 29.8 for RFF and 29.2 for Linear, and lowered saturation and clipping rates for RFF (Table~\ref{tab:supportdiag}).
+
+The two controllers responded differently to these constraints (Figure~\ref{fig:supporttradeoff}). Moving from Off to Hard reduced the RFF gain over mirror from 0.149 to 0.013, whereas Linear retained a gain of 0.108 under Hard. Both controllers, however, had worse downward variation than mirror in that condition.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Mean support and simulator diagnostics across subjects and seeds. Rates are proportions of the 790 evaluation decisions. Violation denotes an action outside its local percentile interval; saturation denotes a generated laterality outside the fold-training laterality percentile limits.}
+\label{tab:supportdiag}
+\begin{tabular}{llrrrrrr}
+\toprule
+Controller & Mode & Support score $D_{\mathrm{OOD}}$ & Violation & Saturation & Valid actions & Pre-noise clip & Post-noise clip \\
+\midrule
+\RFF & Off  & 0.557 & 72.2\% & 18.3\% & 50.0 & 2.37\% & 1.75\% \\
+\RFF & Soft & 0.546 & 68.3\% & 16.6\% & 50.0 & 1.88\% & 1.47\% \\
+\RFF & Hard & 0.429 & 0.0\% & 6.9\% & 29.8 & 0.56\% & 0.29\% \\
+\addlinespace
+\LinTS & Off  & 0.650 & 93.0\% & 14.5\% & 50.0 & 0.98\% & 0.71\% \\
+\LinTS & Soft & 0.650 & 93.0\% & 14.5\% & 50.0 & 0.98\% & 0.71\% \\
+\LinTS & Hard & 0.508 & 0.004\% & 10.8\% & 29.2 & 1.53\% & 0.84\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.77\textwidth]{figure4_A_single_axis.pdf}
+\caption{Mean laterality improvement versus the percentage of actions outside the local empirical fifth-to-ninety-fifth percentile interval. Error bars show subject-bootstrap 95\% intervals for mean laterality. Linear Off and Soft overlap exactly.}
+\label{fig:supporttradeoff}
+\end{figure}
+
+\subsection{Held-out online adaptation}
+
+The preceding comparisons do not separate what was learned during pretraining from what changed during evaluation. Under Soft, allowing RFF--TS to update online increased mean laterality by 0.0266 (0.0048 to 0.0594) relative to its frozen counterpart (Table~\ref{tab:adaptation}). The direction of the effect was broadly consistent, but the gains were often small: nine subjects had positive effects, four of which were below 0.002, and the median was 0.0061. Online updating also increased slope by 0.00907 (0.00123 to 0.02176), with positive effects in all ten simulators. Final laterality increased on average, but downward variation was inconclusive.
+
+As Figure~\ref{fig:adaptation} shows, a single subject accounted for much of the adaptation effect. Subject xp104 contributed about 60\% of the summed mean-laterality gain and 68\% of the summed slope gain. Without xp104, the mean differences were 0.0119 for laterality, 0.00318 for slope, and 0.0384 for final laterality, while downward-variation improvement became negative ($-0.2458$). The laterality effects thus remained positive even without the largest responder, although their magnitudes were considerably smaller.
+
+Unlike RFF--TS, Linear--TS had exactly zero online-minus-frozen effects for every outcome and subject. To determine whether this reflected a failure to update, we inspected all 790 decisions for xp101 with seed 42. The online and frozen posteriors diverged immediately, yet the chosen actions remained identical throughout the inspected run (Appendix~\ref{sec:audits}).
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Online-minus-frozen adaptation effects under Soft support. Parentheses show subject-bootstrap 95\% intervals.}
+\label{tab:adaptation}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lrrrr}
+\toprule
+Controller & Mean laterality & Downward variation & Slope & Final laterality \\
+\midrule
+\RFF & 0.0266 (0.0048, 0.0594) & 1.4376 (-0.7924, 5.0517) & 0.00907 (0.00123, 0.02176) & 0.1073 (0.0100, 0.2603) \\
+\LinTS & 0.0000 (0.0000, 0.0000) & 0.0000 (0.0000, 0.0000) & 0.00000 (0.00000, 0.00000) & 0.0000 (0.0000, 0.0000) \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{figure5_online_adaptation.pdf}
+\caption{Subject-level online-minus-frozen mean-laterality effects under Soft support. RFF online updating was positive in 9 of 10 subject-specific simulators; Linear-TS effects were zero. The diamond and horizontal bar indicate the RFF group mean and subject-bootstrap 95\% interval.}
+\label{fig:adaptation}
+\end{figure}
+
+\section{Discussion}
+
+\subsection{Representation and online adaptation}
+
+RFF--TS responded to online updates and reward shaping in ways that Linear--TS did not. This difference in behavior is distinct from the comparison of mean laterality: the paired Off and Soft contrasts did not establish a difference between the controllers, and the Hard contrast favored Linear. Even the positive adaptation effect for RFF was small in several simulators and concentrated in xp104.
+
+The limited responsiveness of the linear controller has a geometric explanation. For a fixed context, its sampled score is affine in the candidate action, so a positive sampled action coefficient selects the largest eligible action and a negative coefficient selects the smallest. Posterior updates can change the coefficient without changing its sign, and as long as the sign holds, the selected boundary stays the same. In the inspected run, this is what happened: the posterior changed, but the selected boundary did not. RFFs can represent non-monotonic action scores, so an update can shift a maximum within the grid without requiring a reversal of a single action coefficient. The nonzero online-minus-frozen effects show that posterior updates did, in fact, change the RFF trajectories in our experiment, although they do not establish a mean-laterality advantage over Linear.
+
+The same reasoning helps explain the response to reward shaping. Soft changes rewards while leaving the whole action grid available. RFF trajectories differed between Off and Soft, whereas Linear trajectories were identical, consistent with a change to the posterior that does not reverse the sampled action coefficient. Hard filtering works differently: it changes the eligible boundaries themselves, so even an affine score can produce a different policy. The advantage of the nonlinear representation observed here is its responsiveness to updates. We did not test simple constant-action policies, so it remains unclear how much of either controller's improvement over mirror requires contextual decision-making.
+
+\subsection{Action constraints and performance}
+
+Both unrestricted controllers frequently selected actions outside the local training interval. Soft only modestly reduced this frequency for RFF and had no effect on Linear. We did not vary the penalty weight, so whether stronger reward shaping would reduce violations further remains an open question. Because Soft changes the reward and Hard also restricts the action set, the comparison cannot isolate how much of the RFF gain is attributable to unsupported actions alone.
+
+The unrestricted RFF gain therefore has two plausible explanations. The controller may have found useful actions that the historical feedback rule rarely selected, or it may have exploited extrapolation errors in the transition model. Observational data cannot distinguish these explanations. What the Hard experiment does establish is that the apparent mean-laterality gain is sensitive to the action constraint. Data with controlled feedback perturbations would help determine whether the unrestricted gain reflects real controllability.
+
+\subsection{Simulator fidelity and action dependence}
+\label{sec:simlimits}
+
+The gains over mirror depend on the simulators responding to the selected action. In an action-independent simulator with identical initial states and noise, changing policies cannot change the laterality trajectory. Yet adding the logged action did not improve mean one-step prediction in our validation. This tension is central to interpreting the results: it does not prove that feedback has no effect, but it means that the learned action response on which our controller comparison rests has not been independently validated.
+
+Recursive prediction presents a second problem. In a real NF system, the next measurement comes from the participant; in our simulator, the next context is built from the model's own generated state. Errors can therefore accumulate over each 79-step block, consistent with the weak trajectory correlations and reduced variability in our noiseless validation. Pairing initial states and noise across policies controls those sources of variation, but it cannot correct an inaccurate transition model. Periodically replacing the simulated lag window with observed states would help distinguish the controller's local behavior from errors accumulated during a rollout.
+
+\section{Limitations}
+
+\begin{enumerate}[leftmargin=1.5em,itemsep=0.25em]
+\item \textbf{Action effects are not identified.} The original feedback policy generated XP1 actions without randomized perturbations, and action-free models slightly outperformed action-augmented GPs on average. The GP can therefore learn associations with state or participant strategy without learning the response to an imposed feedback value. The physiological direction of the derived laterality index also requires verification against the original feedback normalization.
+
+\item \textbf{Recursive prediction and noise.} The rollouts had weak trajectory correlations and underestimated variability. Controller outcomes may depend on accumulated prediction error or the fixed process-noise SD of 0.02. We did not test sensitivity to the noise scale.
+
+\item \textbf{Sample size and concentration.} All ten simulators came from one protocol, and a few account for much of the mean effect. Subject-bootstrap intervals from this small set cannot establish population generalization.
+
+\item \textbf{Action constraints and comparators.} The nearest-neighbor score and percentile filter are heuristics, with no calibrated density or safety guarantee. Hard may exclude useful actions. Constant-action and random-action comparators and a cold-start controller would help establish what the learned policies and pretraining contribute.
+
+\item \textbf{Development and evaluation data.} We fixed the final configuration before the reported comparison, but developed the architecture, reward weights, and support rules using the same ten-subject problem. The uncertainty intervals are descriptive; they do not account for model selection.
+
+\item \textbf{Objective and outcome choice.} Immediate laterality change is a proxy for the intended training objective. Useful feedback could temporarily lower the index or have delayed effects. The simulator cannot capture such learning. Slope and final-state results also depend on the randomized block order.
+
+\item \textbf{Human evaluation.} No participant received controller-selected feedback. We cannot assess learning, clinical efficacy, tolerability, or safety from these experiments.
+\end{enumerate}
+
+\section{Future Work}
+
+The immediate priority is to determine whether the apparent controller gains depend on the way the simulators were fitted. An action-free GP with paired noise and initial states should yield identical trajectories for different policies; any discrepancy would point to an implementation problem. Refitting the GPs after shuffling actions within each subject would help assess whether the gains depend on the original logged action associations. We would also vary the process-noise scale and periodically reset the lag window to observed validation states to examine sensitivity to recursive prediction error.
+
+Once we have characterized the sensitivity of the simulator, a second set of comparisons would help establish what the controller itself contributes. Constant minimum, constant maximum, and random-action policies would show whether learned contextual decisions outperform simple action-selection rules. A cold-start comparison would separately measure the value of pretraining on the other nine simulators. If the results survive these controls, a hierarchical representation could share information across participants while retaining individual differences.
+
+Ultimately, the action response must be validated using data collected with controlled feedback perturbations and a verified physiological target. Any prospective human pilot would require ethical review, a preregistered design with an appropriate control condition, stopping rules, and safety monitoring.
+
+\section{Conclusion}
+
+In the ten subject-specific simulators, the nonlinear reward representation gave RFF--TS a way to respond to posterior updates that was not observed with Linear--TS. Online updating increased mean laterality relative to the frozen RFF posterior, but this responsiveness did not translate into consistently higher mean laterality than the linear controller. Restricting the eligible action set also sharply reduced the RFF gain over mirror, demonstrating the importance of examining where a simulated policy chooses to act.
+
+Three simulators accounted for most of the RFF Soft gain. Together with weak recursive prediction and the lack of incremental one-step predictive benefit from logged actions, this concentration limits our conclusions to the fitted environments. The next step is to establish whether the learned action response, and the controller improvements that depend on it, survive stronger simulator controls before evaluating the approach in human neurofeedback.
+
+\section*{Data and Code Availability}
+
+The XP1 dataset is available through OpenNeuro (ds002336) and described by Lioi et al. \cite{Lioi2020}. The experiment code, configuration, and derived results are available at \url{https://github.com/PiCoder413/adaptive-neurofeedback-controller}. The repository documents the expected input files and reproduction commands. The manuscript package excludes raw derivatives and locally trained simulator files.
+
+\section*{Acknowledgments}
+
+Special thanks to Xin Zhong for mentorship, technical guidance, and feedback throughout the project.
+
+\section*{Use of Generative AI}
+
+Generative AI tools assisted with manuscript revisions.
+
+\appendix
+\section{Controller Configuration}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Configuration used for the reported controller experiments.}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.38\textwidth}X}
+\toprule
+Item & Final value \\
+\midrule
+Subjects & xp101--xp110 (10 subject-specific simulators) \\
+Top-level seeds & 42, 0, 1 \\
+Blocks / transitions per simulated episode & 10 / 790 (79 per block) \\
+Controller context & Current laterality plus four lags \\
+Action grid & 50 equally spaced values in $[-0.70,0.50]$ \\
+RFF dimensions & 100 \\
+RFF kernel approximation & Rational Quadratic; length scale 0.5; shape 1.0 \\
+Prior variance / reward-noise variance & 1.0 / 0.01 \\
+Training / evaluation exploration scale & 1.0 / 0.1 \\
+Negative-change reward weight & 2.5 \\
+Pretraining exposure & Two episodes on each of nine non-held-out simulators \\
+Simulator process-noise SD & 0.02 \\
+Support neighbors / local interval & 50 / fifth-to-ninety-fifth percentiles \\
+Minimum valid Hard actions & 3; global-interval then local-median fallback \\
+Support penalties & $\lambda_{\mathrm{OOD}}=0.05$, $\lambda_{\mathrm{jump}}=0.10$, $\lambda_{\mathrm{sat}}=0.10$ \\
+Action-change penalty & 0.0 \\
+Bootstrap & 10,000 subject resamples; seed 20260731; linear percentiles \\
+Metric schema & Block-aware downward variation, version 1 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Subject-Level Mean-Laterality Effects}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Three-seed mean-laterality improvement for each held-out subject. Positive values favor the controller over bounded mirror.}
+\begin{tabular}{lrrrrrr}
+\toprule
+Subject & RFF Off & RFF Soft & RFF Hard & Linear Off & Linear Soft & Linear Hard \\
+\midrule
+xp101 & 0.4954 & 0.4181 & 0.1281 & 0.4817 & 0.4817 & 0.3360 \\
+xp102 & 0.0242 & 0.0133 & -0.0025 & 0.0651 & 0.0651 & 0.0154 \\
+xp103 & 0.0025 & 0.0012 & 0.0035 & -0.0134 & -0.0134 & -0.0037 \\
+xp104 & 0.3639 & 0.3089 & 0.0044 & -0.2165 & -0.2165 & 0.3604 \\
+xp105 & -0.0526 & -0.0542 & -0.0642 & -0.0555 & -0.0555 & -0.0712 \\
+xp106 & 0.0728 & 0.0389 & -0.0522 & 0.2916 & 0.2916 & 0.1204 \\
+xp107 & 0.5005 & 0.3781 & 0.1413 & 0.6175 & 0.6175 & 0.1548 \\
+xp108 & -0.0049 & -0.0078 & 0.0058 & -0.0244 & -0.0244 & -0.0079 \\
+xp109 & 0.0542 & 0.0289 & 0.0118 & 0.0904 & 0.0904 & 0.0200 \\
+xp110 & 0.0328 & -0.0328 & -0.0510 & 0.0713 & 0.0713 & 0.1544 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Subject-Level Online Adaptation Effects}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{RFF online-minus-frozen effects under Soft support after three-seed averaging.}
+\begin{tabular}{lrrrr}
+\toprule
+Subject & Mean laterality & Downward variation & Slope & Final laterality \\
+\midrule
+xp101 & 0.0518 & -3.0749 & 0.01435 & 0.0787 \\
+xp102 & 0.0014 & -0.0531 & 0.00026 & -0.0047 \\
+xp103 & 0.0004 & -0.0158 & 0.00008 & 0.0003 \\
+xp104 & 0.1590 & 16.5880 & 0.06208 & 0.7273 \\
+xp105 & -0.0003 & -0.0084 & 0.00011 & -0.0012 \\
+xp106 & 0.0104 & 0.2329 & 0.00202 & 0.0416 \\
+xp107 & 0.0184 & -0.1396 & 0.00587 & 0.2078 \\
+xp108 & 0.0019 & 0.0004 & 0.00039 & 0.0051 \\
+xp109 & 0.0009 & -0.0734 & 0.00031 & 0.0039 \\
+xp110 & 0.0225 & 0.9196 & 0.00521 & 0.0137 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Subject-Level Simulator Summary}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Rollout-GP one-step and 79-step recursive validation by subject.}
+\begin{tabular}{lrrrrrr}
+\toprule
+Subject & One-step MAE & One-step RMSE & Rollout MAE & Rollout RMSE & Correlation & Pred./true SD \\
+\midrule
+xp101 & 0.0412 & 0.0564 & 0.1381 & 0.1691 & -0.004 & 0.018/0.132 \\
+xp102 & 0.0719 & 0.1009 & 0.2112 & 0.2665 & 0.298 & 0.129/0.274 \\
+xp103 & 0.0537 & 0.0702 & 0.2422 & 0.2999 & 0.121 & 0.022/0.223 \\
+xp104 & 0.0607 & 0.1103 & 0.2015 & 0.2647 & 0.166 & 0.068/0.267 \\
+xp105 & 0.0645 & 0.0833 & 0.2343 & 0.2883 & 0.222 & 0.045/0.293 \\
+xp106 & 0.0579 & 0.0929 & 0.4800 & 0.5578 & -0.380 & 0.117/0.344 \\
+xp107 & 0.1147 & 0.1512 & 0.6084 & 0.6899 & 0.621 & 0.337/0.410 \\
+xp108 & 0.0556 & 0.0814 & 0.1915 & 0.2229 & 0.161 & 0.037/0.155 \\
+xp109 & 0.0561 & 0.0757 & 0.2256 & 0.2579 & 0.335 & 0.075/0.273 \\
+xp110 & 0.0652 & 0.0890 & 0.1985 & 0.2386 & 0.162 & 0.079/0.213 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Reproducibility and Implementation Checks}
+\label{sec:audits}
+
+The versioned controller and adaptation result packages record the configuration, Git commit and worktree status, simulator and input hashes, software versions, execution commands, completed combinations, and metric schema. The two sets of results were aggregated separately, with seeds averaged before subject-level bootstrap resampling.
+
+Recursive validation starts at chronological index 704 and evaluates all 79 validation transitions. At each break in continuity, the lag window is initialized from the corresponding observed state before prediction resumes.
+
+For xp101 (seed 42), we inspected all 790 Linear--TS evaluation decisions. Soft and Off rewards and posterior states differed at the first update; online and frozen posteriors also diverged immediately. Off and Soft nevertheless produced identical actions and trajectories, and online and frozen chose identical actions. This check confirms that the update path was active in the inspected run.
+
+\FloatBarrier
+\clearpage
+\begin{thebibliography}{99}
+
+\bibitem{Sitaram2017}
+R. Sitaram, T. Ros, L. Stoeckel, et al., ``Closed-loop brain training: the science of neurofeedback,'' \emph{Nature Reviews Neuroscience}, vol. 18, pp. 86--100, 2017. doi: 10.1038/nrn.2016.164.
+
+\bibitem{Sulzer2013}
+J. Sulzer, S. Haller, F. Scharnowski, et al., ``Real-time fMRI neurofeedback: progress and challenges,'' \emph{NeuroImage}, vol. 76, pp. 386--399, 2013. doi: 10.1016/j.neuroimage.2013.03.033.
+
+\bibitem{Alkoby2018}
+O. Alkoby, A. Abu-Rmileh, O. Shriki, and D. Todder, ``Can we predict who will respond to neurofeedback? A review of the inefficacy problem and existing predictors for successful EEG neurofeedback learning,'' \emph{Neuroscience}, vol. 378, pp. 155--164, 2018. doi: 10.1016/j.neuroscience.2016.12.050.
+
+\bibitem{Haugg2021}
+A. Haugg, F. M. Renz, A. A. Nicholson, et al., ``Predictors of real-time fMRI neurofeedback performance and improvement---A machine learning mega-analysis,'' \emph{NeuroImage}, vol. 237, art. 118207, 2021. doi: 10.1016/j.neuroimage.2021.118207.
+
+\bibitem{Lubianiker2022}
+N. Lubianiker, C. Paret, P. Dayan, and T. Hendler, ``Neurofeedback through the lens of reinforcement learning,'' \emph{Trends in Neurosciences}, vol. 45, no. 8, pp. 579--593, 2022. doi: 10.1016/j.tins.2022.03.008.
+
+
+\bibitem{Bauer2015}
+R. Bauer and A. Gharabaghi, ``Reinforcement learning for adaptive threshold control of restorative brain--computer interfaces: a Bayesian simulation,'' \emph{Frontiers in Neuroscience}, vol. 9, art. 36, 2015. doi: 10.3389/fnins.2015.00036.
+
+\bibitem{Bauer2016}
+R. Bauer, M. Fels, V. Royter, V. Raco, and A. Gharabaghi, ``Closed-loop adaptation of neurofeedback based on mental effort facilitates reinforcement learning of brain self-regulation,'' \emph{Clinical Neurophysiology}, vol. 127, no. 9, pp. 3156--3164, 2016. doi: 10.1016/j.clinph.2016.06.020.
+
+\bibitem{Lorenz2016}
+R. Lorenz, R. P. Monti, I. R. Violante, et al., ``The Automatic Neuroscientist: a framework for optimizing experimental design with closed-loop real-time fMRI,'' \emph{NeuroImage}, vol. 129, pp. 320--334, 2016. doi: 10.1016/j.neuroimage.2016.01.032.
+
+\bibitem{Lorenz2017}
+R. Lorenz, A. Hampshire, and R. Leech, ``Neuroadaptive Bayesian optimization and hypothesis testing,'' \emph{Trends in Cognitive Sciences}, vol. 21, no. 3, pp. 155--167, 2017. doi: 10.1016/j.tics.2017.01.006.
+
+\bibitem{Lorenz2018}
+R. Lorenz, I. R. Violante, R. P. Monti, et al., ``Dissociating frontoparietal brain networks with neuroadaptive Bayesian optimization,'' \emph{Nature Communications}, vol. 9, art. 1227, 2018. doi: 10.1038/s41467-018-03657-3.
+
+\bibitem{Tewari2017}
+A. Tewari and S. A. Murphy, ``From ads to interventions: contextual bandits in mobile health,'' in \emph{Mobile Health: Sensors, Analytic Methods, and Applications}, J. M. Rehg, S. A. Murphy, and S. Kumar, Eds. Cham, Switzerland: Springer, pp. 495--517, 2017. doi: 10.1007/978-3-319-51394-2\_25.
+
+\bibitem{Lei2017}
+H. Lei, Y. Lu, A. Tewari, and S. A. Murphy, ``An actor--critic contextual bandit algorithm for personalized mobile health interventions,'' arXiv:1706.09090, 2017.
+
+\bibitem{Mano2017}
+M. Mano, A. L\'ecuyer, E. Bannier, L. Perronnet, S. Noorzadeh, and C. Barillot, ``How to build a hybrid neurofeedback platform combining EEG and fMRI,'' \emph{Frontiers in Neuroscience}, vol. 11, art. 140, 2017. doi: 10.3389/fnins.2017.00140.
+
+\bibitem{Perronnet2017}
+L. Perronnet, A. L\'ecuyer, M. Mano, et al., ``Unimodal versus bimodal EEG-fMRI neurofeedback of a motor imagery task,'' \emph{Frontiers in Human Neuroscience}, vol. 11, art. 193, 2017. doi: 10.3389/fnhum.2017.00193.
+
+\bibitem{Lioi2020}
+G. Lioi, C. Cury, L. Perronnet, et al., ``Simultaneous EEG-fMRI during a neurofeedback task, a brain imaging dataset for multimodal data integration,'' \emph{Scientific Data}, vol. 7, art. 173, 2020. doi: 10.1038/s41597-020-0498-3.
+
+\bibitem{Rasmussen2006}
+C. E. Rasmussen and C. K. I. Williams, \emph{Gaussian Processes for Machine Learning}. Cambridge, MA: MIT Press, 2006.
+
+\bibitem{Rahimi2007}
+A. Rahimi and B. Recht, ``Random features for large-scale kernel machines,'' in \emph{Advances in Neural Information Processing Systems 20}, pp. 1177--1184, 2007.
+
+\bibitem{Agrawal2013}
+S. Agrawal and N. Goyal, ``Thompson sampling for contextual bandits with linear payoffs,'' in \emph{Proceedings of the 30th International Conference on Machine Learning}, PMLR 28(3), pp. 127--135, 2013.
+
+\bibitem{Russo2018}
+D. Russo, B. Van Roy, A. Kazerouni, I. Osband, and Z. Wen, ``A tutorial on Thompson sampling,'' \emph{Foundations and Trends in Machine Learning}, vol. 11, no. 1, pp. 1--96, 2018. doi: 10.1561/2200000070.
+
+\bibitem{Valko2013}
+M. Valko, N. Korda, R. Munos, I. Flaounas, and N. Cristianini, ``Finite-time analysis of kernelised contextual bandits,'' in \emph{Proceedings of the 29th Conference on Uncertainty in Artificial Intelligence}, pp. 654--663, 2013.
+
+\bibitem{Chowdhury2017}
+S. R. Chowdhury and A. Gopalan, ``On kernelized multi-armed bandits,'' in \emph{Proceedings of the 34th International Conference on Machine Learning}, PMLR 70, pp. 844--853, 2017.
+
+\bibitem{Fujimoto2019}
+S. Fujimoto, D. Meger, and D. Precup, ``Off-policy deep reinforcement learning without exploration,'' in \emph{Proceedings of the 36th International Conference on Machine Learning}, PMLR 97, pp. 2052--2062, 2019.
+
+\bibitem{Kumar2020}
+A. Kumar, A. Zhou, G. Tucker, and S. Levine, ``Conservative Q-learning for offline reinforcement learning,'' in \emph{Advances in Neural Information Processing Systems 33}, 2020.
+
+\bibitem{Kazerouni2017}
+A. Kazerouni, M. Ghavamzadeh, Y. Abbasi-Yadkori, and B. Van Roy, ``Conservative contextual linear bandits,'' in \emph{Advances in Neural Information Processing Systems 30}, 2017.
+
+\bibitem{Amani2020}
+S. Amani, M. Alizadeh, and C. Thrampoulidis, ``Regret bound for safe Gaussian process bandit optimization,'' in \emph{Proceedings of the 2nd Conference on Learning for Dynamics and Control}, PMLR 120, pp. 158--159, 2020.
+
+\end{thebibliography}
+
+\end{document}

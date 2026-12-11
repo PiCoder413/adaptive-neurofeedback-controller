@@ -59,6 +59,7 @@ generated/
 *.png
 *.pdf
 *.svg
+!manuscript/*.pdf
 
 # Local agent configuration
 .agents/

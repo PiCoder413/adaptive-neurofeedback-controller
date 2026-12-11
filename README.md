@@ -8,6 +8,9 @@ actions stray from the training data.
 Start with the [runbook](docs/FINAL_RERUN_RUNBOOK.md) to reproduce V3 or see the
 [results](docs/RESULTS.md) for the main findings.
 
+[Read the manuscript (PDF)](manuscript/support-aware-neurofeedback-control.pdf)
+or browse the [LaTeX source and figures](manuscript/).
+
 ## Scope
 
 This is a simulation proof of concept using observational data. The results
